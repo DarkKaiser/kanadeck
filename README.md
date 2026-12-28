@@ -34,6 +34,9 @@
 
 ## 빌드 및 테스트
 
+- **사전 요구사항**: JDK 17+ (Gradle 9.6.0 실행용), Android SDK (API 35)
+- **초기 설정**: Android Studio로 프로젝트를 열거나 루트에 `local.properties` 파일(`sdk.dir=<Android SDK 경로>`) 또는 `ANDROID_HOME` 환경변수를 설정합니다.
+
 ```powershell
 # 단위 테스트
 .\gradlew.bat testDebugUnitTest
