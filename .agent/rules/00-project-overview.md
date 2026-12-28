@@ -1,0 +1,50 @@
+---
+trigger: always_on
+---
+
+# KanaDeck 프로젝트 개요
+
+## 목적
+히라가나(ひらがな)·가타카나(カタカナ) 총 104자를 3D 플립 플래시카드, 4지선다 퀴즈, 50음도 표로 암기하는 100% 오프라인 네이티브 Android 앱입니다.
+
+- **프로젝트명 / 패키지**: `KanaDeck` / `com.darkkaiser.kanadeck`
+- **앱 표시명**: 한국어 `일본어 글자 암기` / 영어 `KanaDeck`
+- **SDK**: `minSdk = 26` (Android 8.0+), `compileSdk = 35`, `targetSdk = 35`
+
+## 기술 스택 (`gradle/libs.versions.toml` 기준)
+- **Build / Language**: Gradle `9.6.0`, AGP `9.5.3` (내장 Kotlin 지원), Kotlin Compose Plugin `2.2.10`, KSP `2.3.6`
+- **UI**: Jetpack Compose BOM `2025.02.00`, Material 3, Navigation Compose `2.8.7`
+- **DI / Persistence**: Hilt `2.60.1`, Room `2.8.5`, Jetpack Preferences DataStore `1.1.2`
+- **Audio / Test**: Android `TextToSpeech` (`ja-JP`), JUnit `4.13.2`, Coroutines Test `1.9.0`
+
+## 핵심 디렉토리 구조
+- `app/src/main/java/com/darkkaiser/kanadeck/`
+  - `data/model/`: 도메인 모델(`KanaCharacter`, `StudyFilter`, `UserPreferences`, `QuizType` 등)
+  - `data/catalog/`: 104자 불변 마스터 데이터(`KanaCatalog`)
+  - `data/local/db/`: Room DB(`KanaDeckDatabase`, `KanaProgressDao`, `KanaProgressEntity`)
+  - `data/local/prefs/`: DataStore 설정 저장소(`UserPreferencesRepository`)
+  - `data/repository/`: 카탈로그·Room 통합 저장소(`KanaRepository`)
+  - `domain/`: 순수 Kotlin 비즈니스 로직(`FlashcardDeckGenerator`, `QuizGenerator`)
+  - `audio/` · `util/` · `di/`: `JapaneseTtsManager`, `HapticFeedbackHelper`, `AppModule`
+  - `ui/`: `theme/`, `common/`, `navigation/`, `flashcard/`, `quiz/`, `chart/`, `settings/`
+- `app/src/main/res/`: 영어 기본(`values/strings.xml`), 한국어(`values-ko/strings.xml`), Adaptive Icon(`mipmap-anydpi/`, `drawable/ic_launcher_*.xml`)
+- `app/src/test/java/com/darkkaiser/kanadeck/`: 카탈로그·덱·퀴즈 단위 테스트
+- `local.properties`: 로컬 Android SDK 경로 정의 (`.gitignore` 제외 대상, 커밋 금지)
+
+## 빌드·테스트·린트 명령어
+Gradle 9.6.0 실행 시 JDK 17+ (Android Studio 내장 JBR 등) 환경이 필요합니다.
+
+```powershell
+# 단위 테스트
+.\gradlew.bat testDebugUnitTest --no-daemon
+
+# Debug APK 빌드
+.\gradlew.bat assembleDebug --no-daemon
+
+# Android Lint 검사
+.\gradlew.bat lintDebug --no-daemon
+```
+
+## Git 브랜치 워크플로우
+- **기본 작업 브랜치**: `develop` (모든 신규 개발·수정·커밋은 `develop`에서 수행)
+- **릴리스/배포 브랜치**: `main` (`develop`에서 검증 완료 후 `main`으로 병합하여 푸시)
