@@ -1,0 +1,263 @@
+package com.darkkaiser.kanadeck.ui.flashcard
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.darkkaiser.kanadeck.audio.JapaneseTtsManager
+import com.darkkaiser.kanadeck.audio.TtsStatus
+import com.darkkaiser.kanadeck.data.local.prefs.UserPreferencesRepository
+import com.darkkaiser.kanadeck.data.model.KanaFontStyle
+import com.darkkaiser.kanadeck.data.model.KanaItemWithProgress
+import com.darkkaiser.kanadeck.data.model.KanaProgress
+import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
+import com.darkkaiser.kanadeck.data.model.StudyFilter
+import com.darkkaiser.kanadeck.data.model.UserPreferences
+import com.darkkaiser.kanadeck.data.repository.KanaRepository
+import com.darkkaiser.kanadeck.domain.FlashcardCard
+import com.darkkaiser.kanadeck.domain.FlashcardDeckGenerator
+import com.darkkaiser.kanadeck.util.HapticFeedbackHelper
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+sealed interface FlashcardEvent {
+    data object RoundCompleted : FlashcardEvent
+    data object TtsUnavailable : FlashcardEvent
+}
+
+data class FlashcardUiState(
+    val deck: List<FlashcardCard> = emptyList(),
+    val currentIndex: Int = 0,
+    val isFlipped: Boolean = false,
+    val progressMap: Map<Int, KanaProgress> = emptyMap(),
+    val studyFilter: StudyFilter = StudyFilter(),
+    val alwaysShowReading: Boolean = false,
+    val vibrateOnCardChange: Boolean = true,
+    val autoPlayTts: Boolean = false,
+    val fontStyle: KanaFontStyle = KanaFontStyle.SERIF,
+    val bookmarkedCount: Int = 0,
+    val weakCount: Int = 0,
+    val ttsStatus: TtsStatus = TtsStatus.INITIALIZING
+) {
+    val currentCard: FlashcardCard?
+        get() = deck.getOrNull(currentIndex)
+
+    val currentProgress: KanaProgress?
+        get() = currentCard?.let { progressMap[it.character.id] ?: KanaProgress(it.character.id) }
+
+    val canGoPrevious: Boolean
+        get() = deck.isNotEmpty() && currentIndex > 0
+}
+
+@HiltViewModel
+class FlashcardViewModel @Inject constructor(
+    private val kanaRepository: KanaRepository,
+    private val preferencesRepository: UserPreferencesRepository,
+    private val deckGenerator: FlashcardDeckGenerator,
+    private val ttsManager: JapaneseTtsManager,
+    private val hapticFeedbackHelper: HapticFeedbackHelper
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(FlashcardUiState())
+    val uiState: StateFlow<FlashcardUiState> = _uiState.asStateFlow()
+
+    private val _events = MutableSharedFlow<FlashcardEvent>()
+    val events: SharedFlow<FlashcardEvent> = _events.asSharedFlow()
+
+    private var latestAllItems: List<KanaItemWithProgress> = emptyList()
+    private var latestPreferences: UserPreferences = UserPreferences()
+    private var appliedFilter: StudyFilter? = null
+    private var appliedReviewSignature: Set<Int>? = null
+
+    init {
+        viewModelScope.launch {
+            combine(
+                kanaRepository.observeAllKanaWithProgress(),
+                preferencesRepository.userPreferences,
+                ttsManager.status
+            ) { items, prefs, ttsStatus ->
+                Triple(items, prefs, ttsStatus)
+            }.collect { (items, prefs, ttsStatus) ->
+                latestAllItems = items
+                latestPreferences = prefs
+
+                val progressMap = items.associate { it.character.id to it.progress }
+                val bookmarkedIds = items.filter { it.progress.isBookmarked }.map { it.character.id }.toSet()
+                val weakIds = items.filter { it.progress.needsReview }.map { it.character.id }.toSet()
+
+                val filterChanged = appliedFilter != prefs.studyFilter
+                val reviewMembershipChanged = when (prefs.studyFilter.reviewFilterMode) {
+                    ReviewFilterMode.BOOKMARKED -> appliedReviewSignature != bookmarkedIds
+                    ReviewFilterMode.WEAK -> appliedReviewSignature != weakIds
+                    ReviewFilterMode.ALL -> false
+                }
+
+                val shouldRebuildDeck = filterChanged ||
+                    (_uiState.value.deck.isEmpty() && reviewMembershipChanged)
+
+                if (shouldRebuildDeck) {
+                    appliedFilter = prefs.studyFilter
+                    appliedReviewSignature = when (prefs.studyFilter.reviewFilterMode) {
+                        ReviewFilterMode.BOOKMARKED -> bookmarkedIds
+                        ReviewFilterMode.WEAK -> weakIds
+                        ReviewFilterMode.ALL -> null
+                    }
+                    val newDeck = deckGenerator.buildShuffledDeck(
+                        allItems = items,
+                        filter = prefs.studyFilter
+                    )
+                    _uiState.update {
+                        it.copy(
+                            deck = newDeck,
+                            currentIndex = 0,
+                            isFlipped = false,
+                            progressMap = progressMap,
+                            studyFilter = prefs.studyFilter,
+                            alwaysShowReading = prefs.alwaysShowReading,
+                            vibrateOnCardChange = prefs.vibrateOnCardChange,
+                            autoPlayTts = prefs.autoPlayTts,
+                            fontStyle = prefs.fontStyle,
+                            bookmarkedCount = bookmarkedIds.size,
+                            weakCount = weakIds.size,
+                            ttsStatus = ttsStatus
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            progressMap = progressMap,
+                            studyFilter = prefs.studyFilter,
+                            alwaysShowReading = prefs.alwaysShowReading,
+                            vibrateOnCardChange = prefs.vibrateOnCardChange,
+                            autoPlayTts = prefs.autoPlayTts,
+                            fontStyle = prefs.fontStyle,
+                            bookmarkedCount = bookmarkedIds.size,
+                            weakCount = weakIds.size,
+                            ttsStatus = ttsStatus
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun toggleFlip() {
+        _uiState.update { state ->
+            if (state.currentCard == null) state else state.copy(isFlipped = !state.isFlipped)
+        }
+    }
+
+    fun nextCard() {
+        val state = _uiState.value
+        if (state.deck.isEmpty()) return
+
+        if (state.vibrateOnCardChange) {
+            hapticFeedbackHelper.performCardTick()
+        }
+
+        if (state.currentIndex + 1 < state.deck.size) {
+            val nextIndex = state.currentIndex + 1
+            _uiState.update {
+                it.copy(currentIndex = nextIndex, isFlipped = false)
+            }
+            if (state.autoPlayTts) {
+                state.deck.getOrNull(nextIndex)?.let { ttsManager.speak(it.character.hiragana) }
+            }
+        } else {
+            val lastKey = state.currentCard?.key
+            val newDeck = deckGenerator.buildShuffledDeck(
+                allItems = latestAllItems,
+                filter = latestPreferences.studyFilter,
+                lastCardKey = lastKey
+            )
+            _uiState.update {
+                it.copy(
+                    deck = newDeck,
+                    currentIndex = 0,
+                    isFlipped = false
+                )
+            }
+            viewModelScope.launch {
+                _events.emit(FlashcardEvent.RoundCompleted)
+            }
+            if (state.autoPlayTts) {
+                newDeck.firstOrNull()?.let { ttsManager.speak(it.character.hiragana) }
+            }
+        }
+    }
+
+    fun previousCard() {
+        val state = _uiState.value
+        if (!state.canGoPrevious) return
+
+        if (state.vibrateOnCardChange) {
+            hapticFeedbackHelper.performCardTick()
+        }
+
+        val prevIndex = state.currentIndex - 1
+        _uiState.update {
+            it.copy(currentIndex = prevIndex, isFlipped = false)
+        }
+        if (state.autoPlayTts) {
+            state.deck.getOrNull(prevIndex)?.let { ttsManager.speak(it.character.hiragana) }
+        }
+    }
+
+    fun shuffleDeck() {
+        val state = _uiState.value
+        val newDeck = deckGenerator.buildShuffledDeck(
+            allItems = latestAllItems,
+            filter = latestPreferences.studyFilter,
+            lastCardKey = state.currentCard?.key
+        )
+        if (state.vibrateOnCardChange && newDeck.isNotEmpty()) {
+            hapticFeedbackHelper.performCardTick()
+        }
+        _uiState.update {
+            it.copy(
+                deck = newDeck,
+                currentIndex = 0,
+                isFlipped = false
+            )
+        }
+        if (state.autoPlayTts) {
+            newDeck.firstOrNull()?.let { ttsManager.speak(it.character.hiragana) }
+        }
+    }
+
+    fun speakCurrentCard() {
+        val card = _uiState.value.currentCard ?: return
+        val spoken = ttsManager.speak(card.character.hiragana)
+        if (!spoken) {
+            viewModelScope.launch {
+                _events.emit(FlashcardEvent.TtsUnavailable)
+            }
+        }
+    }
+
+    fun toggleCurrentBookmark() {
+        val card = _uiState.value.currentCard ?: return
+        viewModelScope.launch {
+            kanaRepository.toggleBookmark(card.character.id)
+        }
+    }
+
+    fun updateStudyFilter(filter: StudyFilter) {
+        viewModelScope.launch {
+            preferencesRepository.updateStudyFilter(filter)
+        }
+    }
+
+    fun resetStudyFilter() {
+        viewModelScope.launch {
+            preferencesRepository.resetStudyFilter()
+        }
+    }
+}

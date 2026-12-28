@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KanaDeck</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_flashcard">Study</string>
+    <string name="nav_quiz">Quiz</string>
+    <string name="nav_chart">Chart</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common -->
+    <string name="hiragana">Hiragana</string>
+    <string name="hiragana_native">Hiragana (ひらがな)</string>
+    <string name="katakana">Katakana</string>
+    <string name="katakana_native">Katakana (カタカナ)</string>
+    <string name="category_seion">Basic (Seion)</string>
+    <string name="category_dakuon">Voiced (Dakuon)</string>
+    <string name="category_yoon">Combo (Yoon)</string>
+    <string name="review_all">All</string>
+    <string name="review_bookmarked">Bookmarked</string>
+    <string name="review_weak">Weak</string>
+    <string name="row_suffix">-row</string>
+    <string name="select_all">Select all</string>
+    <string name="clear_all">Clear</string>
+    <string name="apply">Apply</string>
+    <string name="cancel">Cancel</string>
+    <string name="confirm">Confirm</string>
+    <string name="reset">Reset</string>
+    <string name="close">Close</string>
+
+    <!-- Flashcard Screen -->
+    <string name="flashcard_title">KanaDeck</string>
+    <string name="filter_button">Filter</string>
+    <string name="filter_sheet_title">Study Scope</string>
+    <string name="filter_section_script">Script</string>
+    <string name="filter_section_review">Review Mode</string>
+    <string name="filter_section_category">Sound Groups</string>
+    <string name="filter_section_rows">Rows</string>
+    <string name="filter_review_hint">Review modes include all matching bookmarked or weak characters regardless of group/row filters.</string>
+    <string name="card_tap_to_flip">Tap card to reveal answer · Swipe to move</string>
+    <string name="card_tap_to_front">Tap card to flip back</string>
+    <string name="action_previous">Previous</string>
+    <string name="action_shuffle">Shuffle</string>
+    <string name="action_next">Next</string>
+    <string name="cd_speak">Listen pronunciation</string>
+    <string name="cd_bookmark">Toggle bookmark</string>
+    <string name="badge_weak">Needs Review</string>
+    <string name="empty_deck_no_script">Select Hiragana or Katakana in Filter to start studying.</string>
+    <string name="empty_deck_bookmarked">No bookmarked characters yet. Tap the star icon on any card or chart cell.</string>
+    <string name="empty_deck_weak">No weak characters! Missed quiz answers are automatically added here.</string>
+    <string name="empty_deck_filter">No characters match the current filter.</string>
+    <string name="reset_filter_action">Reset Filter</string>
+    <string name="round_completed_snackbar">Completed all cards! Deck reshuffled.</string>
+    <string name="tts_unavailable_snackbar">Japanese speech engine is unavailable on this device.</string>
+
+    <!-- Quiz Screen -->
+    <string name="quiz_title">Kana Quiz</string>
+    <string name="quiz_type_section">Quiz Mode</string>
+    <string name="quiz_type_kana_to_reading">Kana → Reading</string>
+    <string name="quiz_type_kana_to_reading_desc">See a character and choose its reading</string>
+    <string name="quiz_type_reading_to_kana">Reading → Kana</string>
+    <string name="quiz_type_reading_to_kana_desc">See a reading and choose the character</string>
+    <string name="quiz_type_listening">Listening → Kana</string>
+    <string name="quiz_type_listening_desc">Listen to Japanese pronunciation and choose the character</string>
+    <string name="quiz_source_section">Question Pool</string>
+    <string name="quiz_source_current">Current Filter (%1$d)</string>
+    <string name="quiz_source_weak">Weak (%1$d)</string>
+    <string name="quiz_source_bookmarked">Bookmarked (%1$d)</string>
+    <string name="quiz_count_section">Questions</string>
+    <string name="quiz_count_all">All</string>
+    <string name="quiz_start_button">Start Quiz</string>
+    <string name="quiz_empty_pool">No characters available in the selected pool.</string>
+    <string name="quiz_listening_tts_warning">Japanese TTS is not available on this device. Install Japanese speech data in system settings to use Listening mode.</string>
+    <string name="quiz_tap_to_listen">Tap to listen</string>
+    <string name="quiz_next_question">Next Question</string>
+    <string name="quiz_finish">See Results</string>
+    <string name="quiz_correct">Correct!</string>
+    <string name="quiz_wrong">Incorrect · Answer: %1$s</string>
+    <string name="quiz_result_title">Quiz Complete</string>
+    <string name="quiz_result_score">%1$d / %2$d Correct (%3$d%%)</string>
+    <string name="quiz_result_perfect">Perfect score! Great job.</string>
+    <string name="quiz_result_missed_title">Missed Characters (%1$d)</string>
+    <string name="quiz_retry_missed">Retry Missed (%1$d)</string>
+    <string name="quiz_new_quiz">New Quiz</string>
+    <string name="quiz_exit_confirm_title">Exit Quiz?</string>
+    <string name="quiz_exit_confirm_body">Current quiz progress will be discarded, while already answered items remain saved.</string>
+
+    <!-- Chart Screen -->
+    <string name="chart_title">Kana Chart</string>
+    <string name="chart_detail_stats">Quiz Accuracy</string>
+    <string name="chart_detail_no_attempts">No quiz attempts yet</string>
+    <string name="chart_detail_attempts_format">%1$d%% (%2$d correct / %3$d wrong)</string>
+    <string name="chart_mark_weak">Mark as Weak</string>
+    <string name="chart_unmark_weak">Clear Weak Mark</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_study">Study Preferences</string>
+    <string name="settings_always_show_reading">Always show reading</string>
+    <string name="settings_always_show_reading_desc">Show reading below the character on the front of flashcards</string>
+    <string name="settings_vibrate">Haptic feedback on card change</string>
+    <string name="settings_vibrate_desc">Short vibration when moving to the previous or next card</string>
+    <string name="settings_auto_tts">Auto-play pronunciation</string>
+    <string name="settings_auto_tts_desc">Automatically speak Japanese pronunciation when switching cards</string>
+    <string name="settings_font_style">Japanese font style</string>
+    <string name="settings_font_serif">Serif (Mincho)</string>
+    <string name="settings_font_sans">Sans-serif (Gothic)</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_mode">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_section_data">Learning Data</string>
+    <string name="settings_clear_stats">Reset quiz &amp; weak records</string>
+    <string name="settings_clear_stats_desc">Clear all accuracy stats and weak character marks</string>
+    <string name="settings_clear_bookmarks">Clear all bookmarks</string>
+    <string name="settings_clear_bookmarks_desc">Remove star marks from all characters</string>
+    <string name="settings_clear_stats_confirm">Reset all quiz statistics and weak character marks?</string>
+    <string name="settings_clear_bookmarks_confirm">Remove all bookmarked characters?</string>
+    <string name="settings_cleared_snackbar">Learning data has been reset.</string>
+    <string name="settings_section_info">App Info</string>
+    <string name="settings_version_title">Version</string>
+    <string name="settings_contact_title">Contact Developer</string>
+    <string name="settings_contact_summary">DarkKaiser · darkkaiser78@hotmail.com</string>
+</resources>

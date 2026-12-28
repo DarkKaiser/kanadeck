@@ -1,0 +1,224 @@
+package com.darkkaiser.kanadeck.ui.flashcard
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.darkkaiser.kanadeck.R
+import com.darkkaiser.kanadeck.data.model.KanaRow
+import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
+import com.darkkaiser.kanadeck.data.model.StudyFilter
+import com.darkkaiser.kanadeck.ui.common.localizedChipLabel
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun FilterBottomSheet(
+    currentFilter: StudyFilter,
+    bookmarkedCount: Int,
+    weakCount: Int,
+    onApply: (StudyFilter) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var draft by remember(currentFilter) { mutableStateOf(currentFilter) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.filter_sheet_title),
+                    style = MaterialTheme.typography.titleLarge
+                )
+                TextButton(onClick = { draft = StudyFilter() }) {
+                    Text(text = stringResource(R.string.reset))
+                }
+            }
+
+            // 1. Script selection
+            SectionLabel(stringResource(R.string.filter_section_script))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = draft.includeHiragana,
+                    onClick = { draft = draft.copy(includeHiragana = !draft.includeHiragana) },
+                    label = { Text(stringResource(R.string.hiragana_native)) }
+                )
+                FilterChip(
+                    selected = draft.includeKatakana,
+                    onClick = { draft = draft.copy(includeKatakana = !draft.includeKatakana) },
+                    label = { Text(stringResource(R.string.katakana_native)) }
+                )
+            }
+
+            // 2. Review mode
+            SectionLabel(stringResource(R.string.filter_section_review))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = draft.reviewFilterMode == ReviewFilterMode.ALL,
+                    onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.ALL) },
+                    label = { Text(stringResource(R.string.review_all)) }
+                )
+                FilterChip(
+                    selected = draft.reviewFilterMode == ReviewFilterMode.BOOKMARKED,
+                    onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.BOOKMARKED) },
+                    label = { Text("${stringResource(R.string.review_bookmarked)} ($bookmarkedCount)") }
+                )
+                FilterChip(
+                    selected = draft.reviewFilterMode == ReviewFilterMode.WEAK,
+                    onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.WEAK) },
+                    label = { Text("${stringResource(R.string.review_weak)} ($weakCount)") }
+                )
+            }
+
+            if (draft.reviewFilterMode != ReviewFilterMode.ALL) {
+                Text(
+                    text = stringResource(R.string.filter_review_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                // 3. Categories
+                SectionLabel(stringResource(R.string.filter_section_category))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = draft.includeSeion,
+                        onClick = { draft = draft.copy(includeSeion = !draft.includeSeion) },
+                        label = { Text(stringResource(R.string.category_seion)) }
+                    )
+                    FilterChip(
+                        selected = draft.includeDakuonHandakuon,
+                        onClick = { draft = draft.copy(includeDakuonHandakuon = !draft.includeDakuonHandakuon) },
+                        label = { Text(stringResource(R.string.category_dakuon)) }
+                    )
+                    FilterChip(
+                        selected = draft.includeYoon,
+                        onClick = { draft = draft.copy(includeYoon = !draft.includeYoon) },
+                        label = { Text(stringResource(R.string.category_yoon)) }
+                    )
+                }
+
+                // 4. Rows
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SectionLabel(stringResource(R.string.filter_section_rows))
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = { draft = draft.copy(selectedRows = KanaRow.entries.toSet()) }) {
+                            Text(stringResource(R.string.select_all))
+                        }
+                        TextButton(onClick = { draft = draft.copy(selectedRows = emptySet()) }) {
+                            Text(stringResource(R.string.clear_all))
+                        }
+                    }
+                }
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    KanaRow.entries.forEach { row ->
+                        val isSelected = row in draft.selectedRows
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = {
+                                val updated = if (isSelected) {
+                                    draft.selectedRows - row
+                                } else {
+                                    draft.selectedRows + row
+                                }
+                                draft = draft.copy(selectedRows = updated)
+                            },
+                            label = { Text(row.localizedChipLabel()) }
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+                Button(
+                    onClick = {
+                        onApply(draft)
+                        onDismiss()
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.apply))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface
+    )
+}

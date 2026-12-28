@@ -1,0 +1,822 @@
+package com.darkkaiser.kanadeck.ui.quiz
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darkkaiser.kanadeck.R
+import com.darkkaiser.kanadeck.audio.TtsStatus
+import com.darkkaiser.kanadeck.data.model.KanaCharacter
+import com.darkkaiser.kanadeck.data.model.KanaFontStyle
+import com.darkkaiser.kanadeck.data.model.QuizSource
+import com.darkkaiser.kanadeck.data.model.QuizType
+import com.darkkaiser.kanadeck.domain.QuizOption
+import com.darkkaiser.kanadeck.domain.QuizQuestion
+import com.darkkaiser.kanadeck.ui.common.isKoreanLocale
+import com.darkkaiser.kanadeck.ui.theme.BookmarkGold
+import com.darkkaiser.kanadeck.ui.theme.toFontFamily
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun QuizScreen(
+    viewModel: QuizViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var showExitDialog by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = when (uiState.phase) {
+                            QuizPhase.SETUP -> stringResource(R.string.quiz_title)
+                            QuizPhase.IN_PROGRESS -> "${uiState.currentQuestionIndex + 1} / ${uiState.questions.size}"
+                            QuizPhase.RESULT -> stringResource(R.string.quiz_result_title)
+                        },
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
+                navigationIcon = {
+                    if (uiState.phase == QuizPhase.IN_PROGRESS) {
+                        IconButton(onClick = { showExitDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.close)
+                            )
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.background
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when (uiState.phase) {
+                QuizPhase.SETUP -> QuizSetupContent(
+                    uiState = uiState,
+                    onSelectType = viewModel::selectQuizType,
+                    onSelectSource = viewModel::selectSource,
+                    onSelectCount = viewModel::selectQuestionCount,
+                    onStart = { viewModel.startQuiz() }
+                )
+
+                QuizPhase.IN_PROGRESS -> {
+                    val question = uiState.currentQuestion
+                    if (question != null) {
+                        QuizInProgressContent(
+                            question = question,
+                            progress = (uiState.currentQuestionIndex + 1).toFloat() / uiState.questions.size.toFloat(),
+                            selectedOptionIndex = uiState.selectedOptionIndex,
+                            isLastQuestion = uiState.isLastQuestion,
+                            fontStyle = uiState.fontStyle,
+                            onSelectOption = viewModel::selectOption,
+                            onSpeak = viewModel::speakCurrentQuestion,
+                            onNext = viewModel::nextQuestion
+                        )
+                    }
+                }
+
+                QuizPhase.RESULT -> QuizResultContent(
+                    uiState = uiState,
+                    onSpeakCharacter = viewModel::speakCharacter,
+                    onToggleBookmark = viewModel::toggleBookmark,
+                    onRetryMissed = viewModel::retryMissedCharacters,
+                    onNewQuiz = viewModel::resetToSetup
+                )
+            }
+        }
+    }
+
+    if (showExitDialog) {
+        AlertDialog(
+            onDismissRequest = { showExitDialog = false },
+            title = { Text(stringResource(R.string.quiz_exit_confirm_title)) },
+            text = { Text(stringResource(R.string.quiz_exit_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showExitDialog = false
+                        viewModel.resetToSetup()
+                    }
+                ) {
+                    Text(stringResource(R.string.confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExitDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun QuizSetupContent(
+    uiState: QuizUiState,
+    onSelectType: (QuizType) -> Unit,
+    onSelectSource: (QuizSource) -> Unit,
+    onSelectCount: (Int?) -> Unit,
+    onStart: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        // 1. Quiz Type
+        Text(
+            text = stringResource(R.string.quiz_type_section),
+            style = MaterialTheme.typography.titleMedium
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            QuizModeOptionCard(
+                title = stringResource(R.string.quiz_type_kana_to_reading),
+                description = stringResource(R.string.quiz_type_kana_to_reading_desc),
+                icon = Icons.Rounded.Translate,
+                selected = uiState.selectedQuizType == QuizType.KANA_TO_READING,
+                onClick = { onSelectType(QuizType.KANA_TO_READING) }
+            )
+            QuizModeOptionCard(
+                title = stringResource(R.string.quiz_type_reading_to_kana),
+                description = stringResource(R.string.quiz_type_reading_to_kana_desc),
+                icon = Icons.Rounded.Translate,
+                selected = uiState.selectedQuizType == QuizType.READING_TO_KANA,
+                onClick = { onSelectType(QuizType.READING_TO_KANA) }
+            )
+            QuizModeOptionCard(
+                title = stringResource(R.string.quiz_type_listening),
+                description = stringResource(R.string.quiz_type_listening_desc),
+                icon = Icons.Rounded.Headphones,
+                selected = uiState.selectedQuizType == QuizType.LISTENING_TO_KANA,
+                onClick = { onSelectType(QuizType.LISTENING_TO_KANA) }
+            )
+        }
+
+        if (uiState.selectedQuizType == QuizType.LISTENING_TO_KANA &&
+            uiState.ttsStatus != TtsStatus.READY
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Warning,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    Text(
+                        text = stringResource(R.string.quiz_listening_tts_warning),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+            }
+        }
+
+        // 2. Question Pool
+        Text(
+            text = stringResource(R.string.quiz_source_section),
+            style = MaterialTheme.typography.titleMedium
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterChip(
+                selected = uiState.selectedSource == QuizSource.CURRENT_FILTER,
+                onClick = { onSelectSource(QuizSource.CURRENT_FILTER) },
+                label = { Text(stringResource(R.string.quiz_source_current, uiState.currentFilterCount)) }
+            )
+            FilterChip(
+                selected = uiState.selectedSource == QuizSource.WEAK_ONLY,
+                onClick = { onSelectSource(QuizSource.WEAK_ONLY) },
+                label = { Text(stringResource(R.string.quiz_source_weak, uiState.weakCount)) }
+            )
+            FilterChip(
+                selected = uiState.selectedSource == QuizSource.BOOKMARKED_ONLY,
+                onClick = { onSelectSource(QuizSource.BOOKMARKED_ONLY) },
+                label = { Text(stringResource(R.string.quiz_source_bookmarked, uiState.bookmarkedCount)) }
+            )
+        }
+
+        // 3. Question Count
+        Text(
+            text = stringResource(R.string.quiz_count_section),
+            style = MaterialTheme.typography.titleMedium
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(10, 20, null).forEach { count ->
+                FilterChip(
+                    selected = uiState.selectedQuestionCount == count,
+                    onClick = { onSelectCount(count) },
+                    label = {
+                        Text(
+                            text = count?.toString() ?: stringResource(R.string.quiz_count_all)
+                        )
+                    }
+                )
+            }
+        }
+
+        if (uiState.selectedPoolCount == 0) {
+            Text(
+                text = stringResource(R.string.quiz_empty_pool),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Button(
+            onClick = onStart,
+            enabled = uiState.canStartQuiz,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Icon(imageVector = Icons.Rounded.PlayArrow, contentDescription = null)
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.quiz_start_button),
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun QuizModeOptionCard(
+    title: String,
+    description: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                shape = CircleShape,
+                modifier = Modifier.size(40.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuizInProgressContent(
+    question: QuizQuestion,
+    progress: Float,
+    selectedOptionIndex: Int?,
+    isLastQuestion: Boolean,
+    fontStyle: KanaFontStyle,
+    onSelectOption: (Int) -> Unit,
+    onSpeak: () -> Unit,
+    onNext: () -> Unit
+) {
+    val isKorean = isKoreanLocale()
+    val kanaFont = fontStyle.toFontFamily()
+    val answered = selectedOptionIndex != null
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+
+        // Prompt Card
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            shape = RoundedCornerShape(26.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            ),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                when (question.quizType) {
+                    QuizType.KANA_TO_READING -> {
+                        val kanaText = question.target.textFor(question.script)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = kanaText,
+                                fontFamily = kanaFont,
+                                fontSize = if (kanaText.length > 1) 76.sp else 104.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            FilledTonalIconButton(onClick = onSpeak) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                    contentDescription = stringResource(R.string.cd_speak)
+                                )
+                            }
+                        }
+                    }
+
+                    QuizType.READING_TO_KANA -> {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = if (isKorean) question.target.koreanReading else question.target.romaji,
+                                style = MaterialTheme.typography.displayLarge.copy(fontSize = 48.sp),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            if (isKorean) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "[ ${question.target.romaji} ]",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            question.target.disambiguationHint(isKorean)?.let { hint ->
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Text(
+                                    text = hint,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
+                    QuizType.LISTENING_TO_KANA -> {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Surface(
+                                onClick = onSpeak,
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                modifier = Modifier.size(104.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                        contentDescription = stringResource(R.string.cd_speak),
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(48.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = stringResource(R.string.quiz_tap_to_listen),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Feedback Banner
+        if (answered) {
+            val selectedOpt = question.options[selectedOptionIndex]
+            val isCorrect = selectedOpt.isCorrect
+            val answerSummary = "${question.target.textFor(question.script)} (${question.target.formattedReading(isKorean)})"
+
+            Surface(
+                color = if (isCorrect) {
+                    MaterialTheme.colorScheme.tertiaryContainer
+                } else {
+                    MaterialTheme.colorScheme.errorContainer
+                },
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isCorrect) Icons.Rounded.CheckCircle else Icons.Rounded.Close,
+                        contentDescription = null,
+                        tint = if (isCorrect) {
+                            MaterialTheme.colorScheme.onTertiaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        }
+                    )
+                    Text(
+                        text = if (isCorrect) {
+                            stringResource(R.string.quiz_correct)
+                        } else {
+                            stringResource(R.string.quiz_wrong, answerSummary)
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (isCorrect) {
+                            MaterialTheme.colorScheme.onTertiaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onErrorContainer
+                        }
+                    )
+                }
+            }
+        }
+
+        // 2x2 Options Grid
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            question.options.chunked(2).forEachIndexed { rowIdx, rowOptions ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    rowOptions.forEachIndexed { colIdx, option ->
+                        val optionIndex = rowIdx * 2 + colIdx
+                        QuizOptionButton(
+                            option = option,
+                            quizType = question.quizType,
+                            isSelected = selectedOptionIndex == optionIndex,
+                            isAnswered = answered,
+                            isKorean = isKorean,
+                            fontStyle = fontStyle,
+                            onClick = { onSelectOption(optionIndex) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+
+        if (answered) {
+            Button(
+                onClick = onNext,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Text(
+                    text = stringResource(
+                        if (isLastQuestion) R.string.quiz_finish else R.string.quiz_next_question
+                    ),
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuizOptionButton(
+    option: QuizOption,
+    quizType: QuizType,
+    isSelected: Boolean,
+    isAnswered: Boolean,
+    isKorean: Boolean,
+    fontStyle: KanaFontStyle,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val containerColor: Color
+    val borderColor: Color
+    val contentColor: Color
+
+    when {
+        isAnswered && option.isCorrect -> {
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer
+            borderColor = MaterialTheme.colorScheme.tertiary
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+        }
+
+        isAnswered && isSelected && !option.isCorrect -> {
+            containerColor = MaterialTheme.colorScheme.errorContainer
+            borderColor = MaterialTheme.colorScheme.error
+            contentColor = MaterialTheme.colorScheme.onErrorContainer
+        }
+
+        else -> {
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            borderColor = MaterialTheme.colorScheme.outlineVariant
+            contentColor = MaterialTheme.colorScheme.onSurface
+        }
+    }
+
+    val isReadingOption = quizType == QuizType.KANA_TO_READING
+    val mainText = if (isReadingOption) {
+        if (isKorean) option.character.koreanReading else option.character.romaji
+    } else {
+        option.character.textFor(option.script)
+    }
+    val subText = if (isReadingOption && isKorean) option.character.romaji else null
+
+    Surface(
+        onClick = onClick,
+        enabled = !isAnswered,
+        modifier = modifier.height(78.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = containerColor,
+        border = BorderStroke(if (isAnswered && (option.isCorrect || isSelected)) 2.dp else 1.dp, borderColor)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = mainText,
+                fontFamily = if (isReadingOption) MaterialTheme.typography.titleLarge.fontFamily else fontStyle.toFontFamily(),
+                fontSize = when {
+                    isReadingOption -> 22.sp
+                    mainText.length > 1 -> 26.sp
+                    else -> 32.sp
+                },
+                fontWeight = if (isReadingOption) FontWeight.SemiBold else FontWeight.Normal,
+                color = contentColor,
+                textAlign = TextAlign.Center
+            )
+            if (subText != null) {
+                Text(
+                    text = subText,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = contentColor.copy(alpha = 0.8f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuizResultContent(
+    uiState: QuizUiState,
+    onSpeakCharacter: (KanaCharacter) -> Unit,
+    onToggleBookmark: (Int) -> Unit,
+    onRetryMissed: () -> Unit,
+    onNewQuiz: () -> Unit
+) {
+    val isKorean = isKoreanLocale()
+    val kanaFont = uiState.fontStyle.toFontFamily()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.primaryContainer,
+            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "${uiState.accuracyPercent}%",
+                    style = MaterialTheme.typography.displayLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    text = stringResource(
+                        R.string.quiz_result_score,
+                        uiState.correctAnswersCount,
+                        uiState.questions.size,
+                        uiState.accuracyPercent
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                if (uiState.missedCharacters.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.quiz_result_perfect),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                    )
+                }
+            }
+        }
+
+        if (uiState.missedCharacters.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.quiz_result_missed_title, uiState.missedCharacters.size),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                uiState.missedCharacters.forEach { character ->
+                    val isBookmarked = uiState.progressMap[character.id]?.isBookmarked == true
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Text(
+                                    text = "${character.hiragana} / ${character.katakana}",
+                                    fontFamily = kanaFont,
+                                    fontSize = 22.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = character.formattedReading(isKorean),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            Row {
+                                IconButton(onClick = { onSpeakCharacter(character) }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                        contentDescription = stringResource(R.string.cd_speak),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                IconButton(onClick = { onToggleBookmark(character.id) }) {
+                                    Icon(
+                                        imageVector = if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarOutline,
+                                        contentDescription = stringResource(R.string.cd_bookmark),
+                                        tint = if (isBookmarked) BookmarkGold else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Button(
+                onClick = onRetryMissed,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Icon(imageVector = Icons.Rounded.Refresh, contentDescription = null)
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(stringResource(R.string.quiz_retry_missed, uiState.missedCharacters.size))
+            }
+        }
+
+        OutlinedButton(
+            onClick = onNewQuiz,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Text(stringResource(R.string.quiz_new_quiz))
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+    }
+}

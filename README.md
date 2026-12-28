@@ -1,0 +1,46 @@
+# KanaDeck (일본어 글자 암기)
+
+히라가나(ひらがな)와 가타카나(カタカナ) 총 104자(청음 46자 · 탁음/반탁음 25자 · 요음 33자)를 직관적으로 암기할 수 있는 네이티브 Android 앱입니다.
+
+- **Package / Application ID**: `com.darkkaiser.kanadeck`
+- **Min / Target SDK**: Android 8.0 (API 26) / Android 15 (API 35)
+- **오프라인 전용**: 광고 및 네트워크 권한 없이 100% 로컬로 동작
+
+## 주요 기능
+
+- **암기 (3D 플립 플래시카드)**
+  - 카드 탭으로 앞/뒤 3D 뒤집기(히라가나·가타카나 쌍, 한글 발음, 표준 헵번식 로마자, 동음 구분 힌트)
+  - 좌우 스와이프 및 이전/셔플/다음 버튼, 중복 없는 Fisher-Yates 셔플 덱
+  - 상세 필터: 문자 종류(히라가나/가타카나), 음 분류(청음/탁음·반탁음/요음), 행별 선택(`あ`~`わ`), 복습 모드(전체/즐겨찾기/취약 글자)
+  - 원어민 일본어 TTS 발음 재생 및 햅틱 피드백
+- **퀴즈 (4지선다)**
+  - 3가지 유형: `글자 → 발음`, `발음 → 글자`, `듣기(TTS) → 글자`
+  - 동음(`お/を`, `じ/ぢ`, `ず/づ`) 오답 보기 충돌 방지
+  - 오답 자동 기록(Room DB) 및 결과 화면에서 **"틀린 글자만 다시 풀기"** 지원
+- **50음도 표**
+  - 히라가나/가타카나 전환, 청음(5열)·탁음/반탁음(5열)·요음(3열) 정돈 그리드
+  - 셀 탭 시 즉시 발음 재생 및 상세 정보/퀴즈 정답률/즐겨찾기·취약 표시 관리
+- **설정 및 다국어·테마**
+  - 라이트·다크(시스템 연동 및 수동 선택), 일본 전통 쪽빛(Indigo) & 웜 페이퍼 팔레트
+  - 일본어 글꼴 선택(명조/고딕), 발음 상시 보이기, 진동, 자동 TTS, 학습 기록 초기화
+  - 한국어(`일본어 글자 암기`) 및 영어(`KanaDeck`) 다국어 리소스 지원
+
+## 기술 스택
+
+- **Language & UI**: Kotlin, Jetpack Compose, Material 3, Navigation Compose
+- **Architecture**: MVVM + Unidirectional Data Flow (`StateFlow`)
+- **DI & Persistence**: Hilt, Room, Jetpack Preferences DataStore
+- **Audio**: Android `TextToSpeech` (`ja-JP`)
+
+## 빌드 및 테스트
+
+```powershell
+# 단위 테스트
+.\gradlew.bat testDebugUnitTest
+
+# Debug APK 빌드
+.\gradlew.bat assembleDebug
+
+# Android Lint 검사
+.\gradlew.bat lintDebug
+```

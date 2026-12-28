@@ -1,0 +1,258 @@
+package com.darkkaiser.kanadeck.ui.quiz
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.darkkaiser.kanadeck.audio.JapaneseTtsManager
+import com.darkkaiser.kanadeck.audio.TtsStatus
+import com.darkkaiser.kanadeck.data.local.prefs.UserPreferencesRepository
+import com.darkkaiser.kanadeck.data.model.KanaCharacter
+import com.darkkaiser.kanadeck.data.model.KanaFontStyle
+import com.darkkaiser.kanadeck.data.model.KanaItemWithProgress
+import com.darkkaiser.kanadeck.data.model.KanaProgress
+import com.darkkaiser.kanadeck.data.model.QuizSource
+import com.darkkaiser.kanadeck.data.model.QuizType
+import com.darkkaiser.kanadeck.data.model.StudyFilter
+import com.darkkaiser.kanadeck.data.repository.KanaRepository
+import com.darkkaiser.kanadeck.domain.QuizGenerator
+import com.darkkaiser.kanadeck.domain.QuizQuestion
+import com.darkkaiser.kanadeck.util.HapticFeedbackHelper
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+enum class QuizPhase {
+    SETUP,
+    IN_PROGRESS,
+    RESULT
+}
+
+data class QuizUiState(
+    val phase: QuizPhase = QuizPhase.SETUP,
+    val selectedQuizType: QuizType = QuizType.KANA_TO_READING,
+    val selectedSource: QuizSource = QuizSource.CURRENT_FILTER,
+    val selectedQuestionCount: Int? = 10,
+    val currentFilterCount: Int = 0,
+    val weakCount: Int = 0,
+    val bookmarkedCount: Int = 0,
+    val ttsStatus: TtsStatus = TtsStatus.INITIALIZING,
+    val fontStyle: KanaFontStyle = KanaFontStyle.SERIF,
+    val vibrateEnabled: Boolean = true,
+    val questions: List<QuizQuestion> = emptyList(),
+    val currentQuestionIndex: Int = 0,
+    val selectedOptionIndex: Int? = null,
+    val correctAnswersCount: Int = 0,
+    val missedCharacters: List<KanaCharacter> = emptyList(),
+    val progressMap: Map<Int, KanaProgress> = emptyMap()
+) {
+    val currentQuestion: QuizQuestion?
+        get() = questions.getOrNull(currentQuestionIndex)
+
+    val isLastQuestion: Boolean
+        get() = questions.isNotEmpty() && currentQuestionIndex == questions.lastIndex
+
+    val selectedPoolCount: Int
+        get() = when (selectedSource) {
+            QuizSource.CURRENT_FILTER -> currentFilterCount
+            QuizSource.WEAK_ONLY -> weakCount
+            QuizSource.BOOKMARKED_ONLY -> bookmarkedCount
+        }
+
+    val canStartQuiz: Boolean
+        get() = selectedPoolCount > 0 &&
+            (selectedQuizType != QuizType.LISTENING_TO_KANA || ttsStatus == TtsStatus.READY)
+
+    val accuracyPercent: Int
+        get() = if (questions.isEmpty()) 0 else ((correctAnswersCount * 100f) / questions.size).toInt()
+}
+
+@HiltViewModel
+class QuizViewModel @Inject constructor(
+    private val kanaRepository: KanaRepository,
+    private val preferencesRepository: UserPreferencesRepository,
+    private val quizGenerator: QuizGenerator,
+    private val ttsManager: JapaneseTtsManager,
+    private val hapticFeedbackHelper: HapticFeedbackHelper
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(QuizUiState())
+    val uiState: StateFlow<QuizUiState> = _uiState.asStateFlow()
+
+    private var latestAllItems: List<KanaItemWithProgress> = emptyList()
+    private var latestStudyFilter: StudyFilter = StudyFilter()
+
+    init {
+        viewModelScope.launch {
+            combine(
+                kanaRepository.observeAllKanaWithProgress(),
+                preferencesRepository.userPreferences,
+                ttsManager.status
+            ) { allItems, prefs, ttsStatus ->
+                Triple(allItems, prefs, ttsStatus)
+            }.collect { (allItems, prefs, ttsStatus) ->
+                latestAllItems = allItems
+                latestStudyFilter = prefs.studyFilter
+
+                val currentFilterCount = quizGenerator.resolveCandidateItems(
+                    allItems = allItems,
+                    studyFilter = prefs.studyFilter,
+                    source = QuizSource.CURRENT_FILTER
+                ).size
+                val weakCount = allItems.count { it.progress.needsReview }
+                val bookmarkedCount = allItems.count { it.progress.isBookmarked }
+                val progressMap = allItems.associate { it.character.id to it.progress }
+
+                _uiState.update { state ->
+                    state.copy(
+                        currentFilterCount = currentFilterCount,
+                        weakCount = weakCount,
+                        bookmarkedCount = bookmarkedCount,
+                        ttsStatus = ttsStatus,
+                        fontStyle = prefs.fontStyle,
+                        vibrateEnabled = prefs.vibrateOnCardChange,
+                        progressMap = progressMap
+                    )
+                }
+            }
+        }
+    }
+
+    fun selectQuizType(type: QuizType) {
+        _uiState.update { it.copy(selectedQuizType = type) }
+    }
+
+    fun selectSource(source: QuizSource) {
+        _uiState.update { it.copy(selectedSource = source) }
+    }
+
+    fun selectQuestionCount(count: Int?) {
+        _uiState.update { it.copy(selectedQuestionCount = count) }
+    }
+
+    fun startQuiz(customCharacterIds: Set<Int>? = null) {
+        val state = _uiState.value
+        if (customCharacterIds == null && !state.canStartQuiz) return
+        if (state.selectedQuizType == QuizType.LISTENING_TO_KANA && state.ttsStatus != TtsStatus.READY) return
+
+        val questions = quizGenerator.generateQuiz(
+            allItems = latestAllItems,
+            studyFilter = latestStudyFilter,
+            source = state.selectedSource,
+            quizType = state.selectedQuizType,
+            questionCount = if (customCharacterIds != null) null else state.selectedQuestionCount,
+            customCharacterIds = customCharacterIds
+        )
+        if (questions.isEmpty()) return
+
+        _uiState.update {
+            it.copy(
+                phase = QuizPhase.IN_PROGRESS,
+                questions = questions,
+                currentQuestionIndex = 0,
+                selectedOptionIndex = null,
+                correctAnswersCount = 0,
+                missedCharacters = emptyList()
+            )
+        }
+
+        if (state.selectedQuizType == QuizType.LISTENING_TO_KANA) {
+            ttsManager.speak(questions.first().target.hiragana)
+        }
+    }
+
+    fun selectOption(optionIndex: Int) {
+        val state = _uiState.value
+        if (state.phase != QuizPhase.IN_PROGRESS || state.selectedOptionIndex != null) return
+        val question = state.currentQuestion ?: return
+        val option = question.options.getOrNull(optionIndex) ?: return
+
+        if (state.vibrateEnabled) {
+            hapticFeedbackHelper.performCardTick()
+        }
+
+        val updatedMissed = if (!option.isCorrect && state.missedCharacters.none { it.id == question.target.id }) {
+            state.missedCharacters + question.target
+        } else {
+            state.missedCharacters
+        }
+
+        _uiState.update {
+            it.copy(
+                selectedOptionIndex = optionIndex,
+                correctAnswersCount = if (option.isCorrect) it.correctAnswersCount + 1 else it.correctAnswersCount,
+                missedCharacters = updatedMissed
+            )
+        }
+
+        if (question.quizType != QuizType.LISTENING_TO_KANA) {
+            ttsManager.speak(question.target.hiragana)
+        }
+
+        viewModelScope.launch {
+            kanaRepository.recordQuizAnswer(
+                characterId = question.target.id,
+                isCorrect = option.isCorrect
+            )
+        }
+    }
+
+    fun nextQuestion() {
+        val state = _uiState.value
+        if (state.phase != QuizPhase.IN_PROGRESS) return
+
+        if (state.isLastQuestion) {
+            _uiState.update { it.copy(phase = QuizPhase.RESULT) }
+        } else {
+            val nextIdx = state.currentQuestionIndex + 1
+            _uiState.update {
+                it.copy(
+                    currentQuestionIndex = nextIdx,
+                    selectedOptionIndex = null
+                )
+            }
+            val nextQuestion = state.questions.getOrNull(nextIdx)
+            if (nextQuestion != null && nextQuestion.quizType == QuizType.LISTENING_TO_KANA) {
+                ttsManager.speak(nextQuestion.target.hiragana)
+            }
+        }
+    }
+
+    fun speakCurrentQuestion() {
+        val question = _uiState.value.currentQuestion ?: return
+        ttsManager.speak(question.target.hiragana)
+    }
+
+    fun speakCharacter(character: KanaCharacter) {
+        ttsManager.speak(character.hiragana)
+    }
+
+    fun toggleBookmark(characterId: Int) {
+        viewModelScope.launch {
+            kanaRepository.toggleBookmark(characterId)
+        }
+    }
+
+    fun retryMissedCharacters() {
+        val missedIds = _uiState.value.missedCharacters.map { it.id }.toSet()
+        if (missedIds.isEmpty()) return
+        startQuiz(customCharacterIds = missedIds)
+    }
+
+    fun resetToSetup() {
+        ttsManager.stop()
+        _uiState.update {
+            it.copy(
+                phase = QuizPhase.SETUP,
+                questions = emptyList(),
+                currentQuestionIndex = 0,
+                selectedOptionIndex = null,
+                correctAnswersCount = 0,
+                missedCharacters = emptyList()
+            )
+        }
+    }
+}

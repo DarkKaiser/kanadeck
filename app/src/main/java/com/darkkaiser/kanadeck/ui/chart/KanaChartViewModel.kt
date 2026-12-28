@@ -1,0 +1,98 @@
+package com.darkkaiser.kanadeck.ui.chart
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.darkkaiser.kanadeck.audio.JapaneseTtsManager
+import com.darkkaiser.kanadeck.data.local.prefs.UserPreferencesRepository
+import com.darkkaiser.kanadeck.data.model.KanaCategory
+import com.darkkaiser.kanadeck.data.model.KanaFontStyle
+import com.darkkaiser.kanadeck.data.model.KanaItemWithProgress
+import com.darkkaiser.kanadeck.data.model.KanaScript
+import com.darkkaiser.kanadeck.data.repository.KanaRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class KanaChartUiState(
+    val selectedScript: KanaScript = KanaScript.HIRAGANA,
+    val fontStyle: KanaFontStyle = KanaFontStyle.SERIF,
+    val seionByRow: Map<String, List<KanaItemWithProgress>> = emptyMap(),
+    val dakuonByRow: Map<String, List<KanaItemWithProgress>> = emptyMap(),
+    val yoonByRow: Map<String, List<KanaItemWithProgress>> = emptyMap(),
+    val selectedItem: KanaItemWithProgress? = null
+)
+
+@HiltViewModel
+class KanaChartViewModel @Inject constructor(
+    private val kanaRepository: KanaRepository,
+    preferencesRepository: UserPreferencesRepository,
+    private val ttsManager: JapaneseTtsManager
+) : ViewModel() {
+
+    private val selectedScript = MutableStateFlow(KanaScript.HIRAGANA)
+    private val selectedCharacterId = MutableStateFlow<Int?>(null)
+
+    val uiState: StateFlow<KanaChartUiState> = combine(
+        kanaRepository.observeAllKanaWithProgress(),
+        preferencesRepository.userPreferences,
+        selectedScript,
+        selectedCharacterId
+    ) { allItems, prefs, script, detailId ->
+        val seion = allItems
+            .filter { it.character.category == KanaCategory.SEION }
+            .groupBy { it.character.chartRowKey }
+        val dakuon = allItems
+            .filter { it.character.category == KanaCategory.DAKUON_HANDAKUON }
+            .groupBy { it.character.chartRowKey }
+        val yoon = allItems
+            .filter { it.character.category == KanaCategory.YOON }
+            .groupBy { it.character.chartRowKey }
+
+        KanaChartUiState(
+            selectedScript = script,
+            fontStyle = prefs.fontStyle,
+            seionByRow = seion,
+            dakuonByRow = dakuon,
+            yoonByRow = yoon,
+            selectedItem = detailId?.let { id -> allItems.firstOrNull { it.character.id == id } }
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = KanaChartUiState()
+    )
+
+    fun selectScript(script: KanaScript) {
+        selectedScript.value = script
+    }
+
+    fun onCellClicked(item: KanaItemWithProgress) {
+        selectedCharacterId.value = item.character.id
+        ttsManager.speak(item.character.hiragana)
+    }
+
+    fun dismissDetail() {
+        selectedCharacterId.value = null
+    }
+
+    fun speak(item: KanaItemWithProgress) {
+        ttsManager.speak(item.character.hiragana)
+    }
+
+    fun toggleBookmark(characterId: Int) {
+        viewModelScope.launch {
+            kanaRepository.toggleBookmark(characterId)
+        }
+    }
+
+    fun toggleWeakFlag(characterId: Int) {
+        viewModelScope.launch {
+            kanaRepository.toggleWeakFlag(characterId)
+        }
+    }
+}

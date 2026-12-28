@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">일본어 글자 암기</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_flashcard">암기</string>
+    <string name="nav_quiz">퀴즈</string>
+    <string name="nav_chart">50음도</string>
+    <string name="nav_settings">설정</string>
+
+    <!-- Common -->
+    <string name="hiragana">히라가나</string>
+    <string name="hiragana_native">히라가나 (ひらがな)</string>
+    <string name="katakana">가타카나</string>
+    <string name="katakana_native">가타카나 (カタカナ)</string>
+    <string name="category_seion">청음</string>
+    <string name="category_dakuon">탁음·반탁음</string>
+    <string name="category_yoon">요음</string>
+    <string name="review_all">전체</string>
+    <string name="review_bookmarked">즐겨찾기</string>
+    <string name="review_weak">취약 글자</string>
+    <string name="row_suffix">행</string>
+    <string name="select_all">전체 선택</string>
+    <string name="clear_all">전체 해제</string>
+    <string name="apply">적용</string>
+    <string name="cancel">취소</string>
+    <string name="confirm">확인</string>
+    <string name="reset">초기화</string>
+    <string name="close">닫기</string>
+
+    <!-- Flashcard Screen -->
+    <string name="flashcard_title">일본어 글자 암기</string>
+    <string name="filter_button">필터</string>
+    <string name="filter_sheet_title">암기 범위 설정</string>
+    <string name="filter_section_script">문자 종류</string>
+    <string name="filter_section_review">복습 모드</string>
+    <string name="filter_section_category">음 분류</string>
+    <string name="filter_section_rows">행별 선택</string>
+    <string name="filter_review_hint">즐겨찾기·취약 글자 복습 모드에서는 음 분류 및 행 필터와 무관하게 해당 글자를 모두 출제합니다.</string>
+    <string name="card_tap_to_flip">카드를 탭하면 정답 확인 · 좌우 스와이프로 이동</string>
+    <string name="card_tap_to_front">카드를 탭하면 앞면으로 돌아갑니다</string>
+    <string name="action_previous">이전</string>
+    <string name="action_shuffle">셔플</string>
+    <string name="action_next">다음</string>
+    <string name="cd_speak">발음 듣기</string>
+    <string name="cd_bookmark">즐겨찾기 전환</string>
+    <string name="badge_weak">복습 필요</string>
+    <string name="empty_deck_no_script">필터에서 히라가나 또는 가타카나를 선택해 주세요.</string>
+    <string name="empty_deck_bookmarked">즐겨찾기한 글자가 없습니다. 카드나 50음도 표에서 별 아이콘을 눌러 추가해 보세요.</string>
+    <string name="empty_deck_weak">취약 글자가 없습니다. 퀴즈에서 틀린 글자가 자동으로 이곳에 기록됩니다.</string>
+    <string name="empty_deck_filter">현재 필터 조건에 해당하는 글자가 없습니다.</string>
+    <string name="reset_filter_action">필터 초기화</string>
+    <string name="round_completed_snackbar">한 바퀴 학습 완료! 카드를 다시 섞었습니다.</string>
+    <string name="tts_unavailable_snackbar">이 기기에서 일본어 음성(TTS)을 사용할 수 없습니다.</string>
+
+    <!-- Quiz Screen -->
+    <string name="quiz_title">가나 퀴즈</string>
+    <string name="quiz_type_section">퀴즈 유형</string>
+    <string name="quiz_type_kana_to_reading">글자 → 발음</string>
+    <string name="quiz_type_kana_to_reading_desc">일본어 글자를 보고 알맞은 발음을 고릅니다</string>
+    <string name="quiz_type_reading_to_kana">발음 → 글자</string>
+    <string name="quiz_type_reading_to_kana_desc">발음을 보고 알맞은 일본어 글자를 고릅니다</string>
+    <string name="quiz_type_listening">듣기 → 글자</string>
+    <string name="quiz_type_listening_desc">일본어 발음을 듣고 알맞은 글자를 고릅니다</string>
+    <string name="quiz_source_section">출제 범위</string>
+    <string name="quiz_source_current">현재 필터 (%1$d자)</string>
+    <string name="quiz_source_weak">취약 글자 (%1$d자)</string>
+    <string name="quiz_source_bookmarked">즐겨찾기 (%1$d자)</string>
+    <string name="quiz_count_section">문항 수</string>
+    <string name="quiz_count_all">전체</string>
+    <string name="quiz_start_button">퀴즈 시작</string>
+    <string name="quiz_empty_pool">선택한 출제 범위에 해당하는 글자가 없습니다.</string>
+    <string name="quiz_listening_tts_warning">기기에 일본어 TTS 음성 데이터가 없어 듣기 퀴즈를 실행할 수 없습니다. 기기 설정에서 일본어 음성을 설치해 주세요.</string>
+    <string name="quiz_tap_to_listen">탭하여 발음 듣기</string>
+    <string name="quiz_next_question">다음 문제</string>
+    <string name="quiz_finish">결과 보기</string>
+    <string name="quiz_correct">정답입니다!</string>
+    <string name="quiz_wrong">오답 · 정답: %1$s</string>
+    <string name="quiz_result_title">퀴즈 결과</string>
+    <string name="quiz_result_score">%2$d문제 중 %1$d문제 정답 (%3$d%%)</string>
+    <string name="quiz_result_perfect">완벽합니다! 모든 문제를 맞혔어요.</string>
+    <string name="quiz_result_missed_title">틀린 글자 (%1$d개)</string>
+    <string name="quiz_retry_missed">틀린 글자만 다시 풀기 (%1$d개)</string>
+    <string name="quiz_new_quiz">새 퀴즈</string>
+    <string name="quiz_exit_confirm_title">퀴즈를 종료할까요?</string>
+    <string name="quiz_exit_confirm_body">진행 중인 퀴즈는 종료되며, 이미 푼 문제의 정오답 기록은 유지됩니다.</string>
+
+    <!-- Chart Screen -->
+    <string name="chart_title">50음도 표</string>
+    <string name="chart_detail_stats">퀴즈 정답률</string>
+    <string name="chart_detail_no_attempts">아직 퀴즈 기록이 없습니다</string>
+    <string name="chart_detail_attempts_format">%1$d%% (정답 %2$d · 오답 %3$d)</string>
+    <string name="chart_mark_weak">취약 글자 표시</string>
+    <string name="chart_unmark_weak">취약 글자 해제</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">환경설정</string>
+    <string name="settings_section_study">학습 설정</string>
+    <string name="settings_always_show_reading">암기 시 글자 발음 보이기</string>
+    <string name="settings_always_show_reading_desc">플래시카드 앞면 글자 아래에 발음을 항상 표시합니다</string>
+    <string name="settings_vibrate">글자 전환 시 진동 발생</string>
+    <string name="settings_vibrate_desc">이전/다음 카드로 넘어갈 때 가벼운 진동 피드백을 줍니다</string>
+    <string name="settings_auto_tts">글자 전환 시 발음 자동 재생</string>
+    <string name="settings_auto_tts_desc">다음 카드로 넘어갈 때 일본어 발음을 자동으로 읽어줍니다</string>
+    <string name="settings_font_style">일본어 글꼴 스타일</string>
+    <string name="settings_font_serif">명조 (Serif)</string>
+    <string name="settings_font_sans">고딕 (Sans-serif)</string>
+    <string name="settings_section_appearance">화면 테마</string>
+    <string name="settings_theme_mode">테마 모드</string>
+    <string name="settings_theme_system">시스템 설정</string>
+    <string name="settings_theme_light">라이트</string>
+    <string name="settings_theme_dark">다크</string>
+    <string name="settings_section_data">학습 데이터 관리</string>
+    <string name="settings_clear_stats">퀴즈·취약 글자 기록 초기화</string>
+    <string name="settings_clear_stats_desc">모든 정답률 통계와 취약 글자 표시를 초기화합니다</string>
+    <string name="settings_clear_bookmarks">즐겨찾기 전체 초기화</string>
+    <string name="settings_clear_bookmarks_desc">저장된 모든 글자 즐겨찾기를 해제합니다</string>
+    <string name="settings_clear_stats_confirm">모든 퀴즈 통계와 취약 글자 기록을 초기화할까요?</string>
+    <string name="settings_clear_bookmarks_confirm">모든 즐겨찾기를 해제할까요?</string>
+    <string name="settings_cleared_snackbar">학습 데이터가 초기화되었습니다.</string>
+    <string name="settings_section_info">프로그램 정보</string>
+    <string name="settings_version_title">버전 정보</string>
+    <string name="settings_contact_title">개발자에게 메일 보내기</string>
+    <string name="settings_contact_summary">DarkKaiser · darkkaiser78@hotmail.com</string>
+</resources>
