@@ -350,6 +350,10 @@ class QuizViewModel @Inject constructor(
         }
     }
 
+    fun cancelAutoAdvance() {
+        autoAdvanceJob?.cancel()
+    }
+
     fun stopTts() {
         ttsManager.stop()
     }

@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -71,6 +72,7 @@ import com.darkkaiser.kanadeck.ui.common.isKoreanLocale
 import com.darkkaiser.kanadeck.ui.common.localizedChipLabel
 import com.darkkaiser.kanadeck.ui.common.localizedName
 import com.darkkaiser.kanadeck.ui.theme.BookmarkGold
+import com.darkkaiser.kanadeck.ui.theme.BookmarkGoldLabelLight
 import com.darkkaiser.kanadeck.ui.theme.toFontFamily
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -316,6 +318,13 @@ private fun CardBottomActionBar(
     onToggleBookmark: () -> Unit,
     onToggleWeak: () -> Unit
 ) {
+    val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val bookmarkLabelColor = if (isBookmarked) {
+        if (isLightTheme) BookmarkGoldLabelLight else BookmarkGold
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -327,8 +336,8 @@ private fun CardBottomActionBar(
             icon = Icons.AutoMirrored.Rounded.VolumeUp,
             contentDescription = stringResource(R.string.cd_speak),
             label = stringResource(R.string.flashcard_action_speak),
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            iconTint = MaterialTheme.colorScheme.primary,
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
             labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
             onClick = onSpeak
         )
@@ -359,7 +368,7 @@ private fun CardBottomActionBar(
                 MaterialTheme.colorScheme.surfaceVariant
             },
             iconTint = if (isBookmarked) BookmarkGold else MaterialTheme.colorScheme.onSurfaceVariant,
-            labelColor = if (isBookmarked) BookmarkGold else MaterialTheme.colorScheme.onSurfaceVariant,
+            labelColor = bookmarkLabelColor,
             onClick = onToggleBookmark
         )
     }

@@ -80,6 +80,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -131,6 +132,7 @@ fun QuizScreen(
     }
 
     BackHandler(enabled = uiState.phase == QuizPhase.IN_PROGRESS) {
+        viewModel.cancelAutoAdvance()
         showExitDialog = true
     }
     BackHandler(enabled = uiState.phase == QuizPhase.RESULT) {
@@ -167,7 +169,12 @@ fun QuizScreen(
                 },
                 navigationIcon = {
                     if (uiState.phase == QuizPhase.IN_PROGRESS) {
-                        IconButton(onClick = { showExitDialog = true }) {
+                        IconButton(
+                            onClick = {
+                                viewModel.cancelAutoAdvance()
+                                showExitDialog = true
+                            }
+                        ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = stringResource(R.string.close)
@@ -687,13 +694,14 @@ private fun QuizInProgressContent(
     val isKorean = isKoreanLocale()
     val answered = selectedOptionIndex != null
 
-    val promptCard: @Composable (Modifier) -> Unit = { cardModifier ->
+    val promptCard: @Composable (Modifier, Boolean) -> Unit = { cardModifier, allowInternalScroll ->
         QuizPromptCard(
             question = question,
             answered = answered,
             isKorean = isKorean,
             fontStyle = fontStyle,
             onSpeak = onSpeak,
+            allowInternalScroll = allowInternalScroll,
             modifier = cardModifier
         )
     }
@@ -842,7 +850,8 @@ private fun QuizInProgressContent(
                     promptCard(
                         Modifier
                             .weight(0.95f)
-                            .fillMaxHeight()
+                            .fillMaxHeight(),
+                        true
                     )
                     controlsColumn(
                         Modifier
@@ -861,7 +870,8 @@ private fun QuizInProgressContent(
                     promptCard(
                         Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 140.dp)
+                            .heightIn(min = 140.dp),
+                        false
                     )
                     controlsColumn(Modifier.fillMaxWidth())
                 }
@@ -870,7 +880,8 @@ private fun QuizInProgressContent(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = 140.dp)
-                        .weight(1f)
+                        .weight(1f),
+                    true
                 )
                 controlsColumn(Modifier.fillMaxWidth())
             }
@@ -885,9 +896,15 @@ private fun QuizPromptCard(
     isKorean: Boolean,
     fontStyle: KanaFontStyle,
     onSpeak: () -> Unit,
+    allowInternalScroll: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val kanaFont = fontStyle.toFontFamily()
+    val contentScrollModifier = if (allowInternalScroll) {
+        Modifier.verticalScroll(rememberScrollState())
+    } else {
+        Modifier
+    }
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(26.dp),
@@ -902,14 +919,14 @@ private fun QuizPromptCard(
                 .padding(20.dp),
             contentAlignment = Alignment.Center
         ) {
-            val maxH = maxHeight.value
+            val maxH = if (maxHeight == Dp.Infinity) 180f else maxHeight.value
             when (question.quizType) {
                 QuizType.KANA_TO_READING -> {
                     val kanaText = question.target.textFor(question.script)
                     val baseSize = if (kanaText.length > 1) 76f else 104f
                     val adaptiveSize = (maxH * 0.45f).coerceIn(36f, baseSize).sp
                     Column(
-                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        modifier = contentScrollModifier,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
@@ -919,12 +936,14 @@ private fun QuizPromptCard(
                             lineHeight = adaptiveSize * 1.1f,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        FilledTonalIconButton(onClick = onSpeak) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                contentDescription = stringResource(R.string.cd_speak)
-                            )
+                        if (answered) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            FilledTonalIconButton(onClick = onSpeak) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                    contentDescription = stringResource(R.string.cd_speak)
+                                )
+                            }
                         }
                     }
                 }
@@ -932,7 +951,7 @@ private fun QuizPromptCard(
                 QuizType.READING_TO_KANA -> {
                     val readingSize = (maxH * 0.28f).coerceIn(28f, 48f).sp
                     Column(
-                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        modifier = contentScrollModifier,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
@@ -975,7 +994,7 @@ private fun QuizPromptCard(
                         val baseSize = if (kanaText.length > 1) 64f else 84f
                         val adaptiveSize = (maxH * 0.36f).coerceIn(32f, baseSize).sp
                         Column(
-                            modifier = Modifier.verticalScroll(rememberScrollState()),
+                            modifier = contentScrollModifier,
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {

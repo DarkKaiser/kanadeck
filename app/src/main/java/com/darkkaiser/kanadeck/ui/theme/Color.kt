@@ -68,3 +68,4 @@ val ErrorDark = Color(0xFFFF8980)
 val ErrorContainerDark = Color(0xFF6B1E1A)
 
 val BookmarkGold = Color(0xFFE0A100)
+val BookmarkGoldLabelLight = Color(0xFF8A5A00)

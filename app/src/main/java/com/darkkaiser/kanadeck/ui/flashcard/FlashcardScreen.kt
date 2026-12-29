@@ -21,18 +21,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -163,6 +165,7 @@ fun FlashcardScreen(
                         alwaysShowReading = uiState.alwaysShowReading,
                         autoPlayTts = uiState.autoPlayTts,
                         onOpenFilter = { showFilterSheet = true },
+                        onClearReviewMode = viewModel::clearReviewFilterMode,
                         onToggleReading = { viewModel.setAlwaysShowReading(!uiState.alwaysShowReading) },
                         onToggleAutoTts = { viewModel.setAutoPlayTts(!uiState.autoPlayTts) }
                     )
@@ -309,6 +312,7 @@ fun FlashcardScreen(
                                     alwaysShowReading = uiState.alwaysShowReading,
                                     autoPlayTts = uiState.autoPlayTts,
                                     onOpenFilter = { showFilterSheet = true },
+                                    onClearReviewMode = viewModel::clearReviewFilterMode,
                                     onToggleReading = { viewModel.setAlwaysShowReading(!uiState.alwaysShowReading) },
                                     onToggleAutoTts = { viewModel.setAutoPlayTts(!uiState.autoPlayTts) }
                                 )
@@ -324,6 +328,7 @@ fun FlashcardScreen(
                             alwaysShowReading = uiState.alwaysShowReading,
                             autoPlayTts = uiState.autoPlayTts,
                             onOpenFilter = { showFilterSheet = true },
+                            onClearReviewMode = viewModel::clearReviewFilterMode,
                             onToggleReading = { viewModel.setAlwaysShowReading(!uiState.alwaysShowReading) },
                             onToggleAutoTts = { viewModel.setAutoPlayTts(!uiState.autoPlayTts) }
                         )
@@ -376,6 +381,7 @@ private fun FilterSummaryRow(
     alwaysShowReading: Boolean,
     autoPlayTts: Boolean,
     onOpenFilter: () -> Unit,
+    onClearReviewMode: () -> Unit,
     onToggleReading: () -> Unit,
     onToggleAutoTts: () -> Unit
 ) {
@@ -420,17 +426,26 @@ private fun FilterSummaryRow(
                 } else {
                     MaterialTheme.colorScheme.onPrimaryContainer
                 }
-                AssistChip(
-                    onClick = onOpenFilter,
+                InputChip(
+                    selected = true,
+                    onClick = onClearReviewMode,
                     label = {
                         Text(
                             text = activeReviewLabel,
                             style = MaterialTheme.typography.labelMedium
                         )
                     },
-                    colors = AssistChipDefaults.assistChipColors(
-                        containerColor = containerColor,
-                        labelColor = labelColor
+                    trailingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.close),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    },
+                    colors = InputChipDefaults.inputChipColors(
+                        selectedContainerColor = containerColor,
+                        selectedLabelColor = labelColor,
+                        selectedTrailingIconColor = labelColor
                     ),
                     border = null
                 )

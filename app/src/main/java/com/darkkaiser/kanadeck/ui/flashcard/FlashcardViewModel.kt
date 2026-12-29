@@ -359,6 +359,12 @@ class FlashcardViewModel @Inject constructor(
         }
     }
 
+    fun clearReviewFilterMode() {
+        viewModelScope.launch {
+            preferencesRepository.setReviewFilterMode(ReviewFilterMode.ALL)
+        }
+    }
+
     fun resetStudyFilter() {
         viewModelScope.launch {
             preferencesRepository.resetStudyFilter()
