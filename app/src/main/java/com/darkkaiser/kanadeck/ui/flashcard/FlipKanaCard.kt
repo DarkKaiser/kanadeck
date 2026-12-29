@@ -48,9 +48,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,6 +83,7 @@ import com.darkkaiser.kanadeck.ui.common.localizedName
 import com.darkkaiser.kanadeck.ui.theme.BookmarkGold
 import com.darkkaiser.kanadeck.ui.theme.BookmarkGoldLabelLight
 import com.darkkaiser.kanadeck.ui.theme.toFontFamily
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -113,7 +116,13 @@ fun FlipKanaCard(
     )
 
     val dragOffsetAnimatable = remember(card.key) { Animatable(0f) }
+    var activeDragOffset by remember(card.key) { mutableFloatStateOf(0f) }
+    var isDragging by remember(card.key) { mutableStateOf(false) }
+    var settleJob by remember(card.key) { mutableStateOf<Job?>(null) }
     var hasTriggeredSwipeHaptic by remember(card.key) { mutableStateOf(false) }
+
+    val currentOnSwipeNext by rememberUpdatedState(onSwipeNext)
+    val currentOnSwipePrevious by rememberUpdatedState(onSwipePrevious)
 
     val swipeThresholdPx = with(density) { 96.dp.toPx() }
     val minFlingDistancePx = with(density) { 36.dp.toPx() }
@@ -122,20 +131,24 @@ fun FlipKanaCard(
     val maxDragPx = with(density) { 220.dp.toPx() }
     val maxRightDragPx = if (canSwipePrevious) maxDragPx else with(density) { 36.dp.toPx() }
 
+    val displayDragOffset by remember {
+        derivedStateOf { if (isDragging) activeDragOffset else dragOffsetAnimatable.value }
+    }
+
     val isBackVisible by remember {
         derivedStateOf { rotationState.value > 90f }
     }
     val reachedSwipeThreshold by remember(canSwipePrevious, swipeThresholdPx) {
         derivedStateOf {
-            val offsetX = dragOffsetAnimatable.value
+            val offsetX = displayDragOffset
             offsetX < -swipeThresholdPx || (canSwipePrevious && offsetX > swipeThresholdPx)
         }
     }
     val showNextHint by remember(hintAppearPx) {
-        derivedStateOf { dragOffsetAnimatable.value < -hintAppearPx }
+        derivedStateOf { displayDragOffset < -hintAppearPx }
     }
     val showPrevHint by remember(canSwipePrevious, hintAppearPx) {
-        derivedStateOf { canSwipePrevious && dragOffsetAnimatable.value > hintAppearPx }
+        derivedStateOf { canSwipePrevious && displayDragOffset > hintAppearPx }
     }
 
     BoxWithConstraints(
@@ -145,9 +158,13 @@ fun FlipKanaCard(
                 var dragX = 0f
                 detectHorizontalDragGestures(
                     onDragStart = {
+                        settleJob?.cancel()
+                        settleJob = null
                         velocityTracker.resetTracking()
                         hasTriggeredSwipeHaptic = false
-                        dragX = dragOffsetAnimatable.value
+                        dragX = if (isDragging) activeDragOffset else dragOffsetAnimatable.value
+                        activeDragOffset = dragX
+                        isDragging = true
                     },
                     onDragEnd = {
                         val velocityX = velocityTracker.calculateVelocity().x
@@ -161,19 +178,27 @@ fun FlipKanaCard(
                         velocityTracker.resetTracking()
                         hasTriggeredSwipeHaptic = false
                         when {
-                            shouldSwipeNext -> onSwipeNext()
-                            shouldSwipePrev -> onSwipePrevious()
+                            shouldSwipeNext -> currentOnSwipeNext()
+                            shouldSwipePrev -> currentOnSwipePrevious()
                         }
+                        val releaseOffset = dragX
                         dragX = 0f
-                        coroutineScope.launch {
+                        settleJob = coroutineScope.launch {
+                            dragOffsetAnimatable.snapTo(releaseOffset)
+                            isDragging = false
+                            activeDragOffset = 0f
                             dragOffsetAnimatable.animateTo(0f, tween(durationMillis = 160))
                         }
                     },
                     onDragCancel = {
                         velocityTracker.resetTracking()
                         hasTriggeredSwipeHaptic = false
+                        val releaseOffset = dragX
                         dragX = 0f
-                        coroutineScope.launch {
+                        settleJob = coroutineScope.launch {
+                            dragOffsetAnimatable.snapTo(releaseOffset)
+                            isDragging = false
+                            activeDragOffset = 0f
                             dragOffsetAnimatable.animateTo(0f, tween(durationMillis = 160))
                         }
                     },
@@ -196,15 +221,13 @@ fun FlipKanaCard(
                         } else if (!nowReachedThreshold) {
                             hasTriggeredSwipeHaptic = false
                         }
-                        coroutineScope.launch {
-                            dragOffsetAnimatable.snapTo(target)
-                        }
+                        activeDragOffset = target
                     }
                 )
             }
-            .offset { IntOffset(dragOffsetAnimatable.value.roundToInt(), 0) }
+            .offset { IntOffset(displayDragOffset.roundToInt(), 0) }
             .graphicsLayer {
-                val dragProgress = (dragOffsetAnimatable.value / swipeThresholdPx).coerceIn(-1f, 1f)
+                val dragProgress = (displayDragOffset / swipeThresholdPx).coerceIn(-1f, 1f)
                 rotationY = rotationState.value
                 rotationZ = dragProgress * 4f
                 cameraDistance = 14f * densityValue

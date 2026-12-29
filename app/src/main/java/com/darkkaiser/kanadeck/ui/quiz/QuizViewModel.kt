@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -348,7 +349,12 @@ class QuizViewModel @Inject constructor(
         autoAdvanceJob?.cancel()
         val state = _uiState.value
         if (customCharacterIds == null && !state.canStartQuiz) return
-        if (state.selectedQuizType == QuizType.LISTENING_TO_KANA && state.ttsStatus != TtsStatus.READY) return
+        if (state.selectedQuizType == QuizType.LISTENING_TO_KANA && state.ttsStatus != TtsStatus.READY) {
+            if (state.ttsStatus != TtsStatus.INITIALIZING) {
+                viewModelScope.launch { _events.emit(QuizEvent.TtsUnavailable) }
+            }
+            return
+        }
 
         val questions = quizGenerator.generateQuiz(
             allItems = latestAllItems,
@@ -360,8 +366,8 @@ class QuizViewModel @Inject constructor(
         )
         if (questions.isEmpty()) return
 
-        _uiState.update {
-            val next = it.copy(
+        val next = _uiState.updateAndGet {
+            it.copy(
                 phase = QuizPhase.IN_PROGRESS,
                 questions = questions,
                 currentQuestionIndex = 0,
@@ -369,12 +375,13 @@ class QuizViewModel @Inject constructor(
                 correctAnswersCount = 0,
                 missedCharacters = emptyList()
             )
-            persistQuizState(next)
-            next
         }
+        persistQuizState(next)
 
-        if (state.selectedQuizType == QuizType.LISTENING_TO_KANA) {
-            ttsManager.speak(questions.first().target.hiragana)
+        if (state.selectedQuizType == QuizType.LISTENING_TO_KANA &&
+            !ttsManager.speak(questions.first().target.hiragana)
+        ) {
+            viewModelScope.launch { _events.emit(QuizEvent.TtsUnavailable) }
         }
     }
 
@@ -394,15 +401,14 @@ class QuizViewModel @Inject constructor(
             state.missedCharacters
         }
 
-        _uiState.update {
-            val next = it.copy(
+        val next = _uiState.updateAndGet {
+            it.copy(
                 selectedOptionIndex = optionIndex,
                 correctAnswersCount = if (option.isCorrect) it.correctAnswersCount + 1 else it.correctAnswersCount,
                 missedCharacters = updatedMissed
             )
-            persistQuizState(next)
-            next
         }
+        persistQuizState(next)
 
         val spokenUtteranceId = if (question.quizType != QuizType.LISTENING_TO_KANA && state.autoPlayQuizTts) {
             ttsManager.speakWithUtteranceId(question.target.hiragana)
@@ -452,24 +458,25 @@ class QuizViewModel @Inject constructor(
         ttsManager.stop()
 
         if (state.isLastQuestion) {
-            _uiState.update {
-                val next = it.copy(phase = QuizPhase.RESULT)
-                persistQuizState(next)
-                next
+            val next = _uiState.updateAndGet {
+                it.copy(phase = QuizPhase.RESULT)
             }
+            persistQuizState(next)
         } else {
             val nextIdx = state.currentQuestionIndex + 1
-            _uiState.update {
-                val next = it.copy(
+            val next = _uiState.updateAndGet {
+                it.copy(
                     currentQuestionIndex = nextIdx,
                     selectedOptionIndex = null
                 )
-                persistQuizState(next)
-                next
             }
+            persistQuizState(next)
             val nextQuestion = state.questions.getOrNull(nextIdx)
-            if (nextQuestion != null && nextQuestion.quizType == QuizType.LISTENING_TO_KANA) {
-                ttsManager.speak(nextQuestion.target.hiragana)
+            if (nextQuestion != null &&
+                nextQuestion.quizType == QuizType.LISTENING_TO_KANA &&
+                !ttsManager.speak(nextQuestion.target.hiragana)
+            ) {
+                viewModelScope.launch { _events.emit(QuizEvent.TtsUnavailable) }
             }
         }
     }
@@ -521,8 +528,8 @@ class QuizViewModel @Inject constructor(
     fun resetToSetup() {
         autoAdvanceJob?.cancel()
         ttsManager.stop()
-        _uiState.update {
-            val next = it.copy(
+        val next = _uiState.updateAndGet {
+            it.copy(
                 phase = QuizPhase.SETUP,
                 selectedQuizType = latestPreferences.lastQuizType,
                 selectedSource = latestPreferences.lastQuizSource,
@@ -533,8 +540,7 @@ class QuizViewModel @Inject constructor(
                 correctAnswersCount = 0,
                 missedCharacters = emptyList()
             )
-            persistQuizState(next)
-            next
         }
+        persistQuizState(next)
     }
 }

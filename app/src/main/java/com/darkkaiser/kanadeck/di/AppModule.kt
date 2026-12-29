@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
+import androidx.room.RoomDatabase
 import com.darkkaiser.kanadeck.data.local.db.KanaDeckDatabase
 import com.darkkaiser.kanadeck.data.local.db.KanaProgressDao
 import dagger.Module
@@ -30,7 +31,9 @@ object AppModule {
         context,
         KanaDeckDatabase::class.java,
         "kanadeck.db"
-    ).build()
+    )
+        .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
+        .build()
 
     @Provides
     @Singleton

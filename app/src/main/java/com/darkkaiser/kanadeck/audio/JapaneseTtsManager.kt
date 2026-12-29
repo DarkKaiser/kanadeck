@@ -90,32 +90,42 @@ class JapaneseTtsManager @Inject constructor(
         }
         runCatching {
             val langResult = engine.setLanguage(Locale.JAPANESE)
-            if (langResult == TextToSpeech.LANG_MISSING_DATA ||
-                langResult == TextToSpeech.LANG_NOT_SUPPORTED
-            ) {
-                releaseEngineLocked(engine)
-                _status.value = TtsStatus.JAPANESE_NOT_SUPPORTED
-            } else {
-                engine.setSpeechRate(speechRate)
-                engine.setOnUtteranceProgressListener(
-                    object : UtteranceProgressListener() {
-                        override fun onStart(utteranceId: String?) {}
+            when {
+                langResult == TextToSpeech.LANG_MISSING_DATA ||
+                    langResult == TextToSpeech.LANG_NOT_SUPPORTED -> {
+                    releaseEngineLocked(engine)
+                    _status.value = TtsStatus.JAPANESE_NOT_SUPPORTED
+                }
+                langResult < TextToSpeech.LANG_AVAILABLE -> {
+                    releaseEngineLocked(engine)
+                    _status.value = TtsStatus.ERROR
+                }
+                else -> {
+                    engine.setSpeechRate(speechRate)
+                    engine.setOnUtteranceProgressListener(
+                        object : UtteranceProgressListener() {
+                            override fun onStart(utteranceId: String?) {}
 
-                        override fun onDone(utteranceId: String?) {
-                            completeUtterance(utteranceId)
-                        }
+                            override fun onDone(utteranceId: String?) {
+                                completeUtterance(utteranceId)
+                            }
 
-                        @Deprecated("Deprecated in Java")
-                        override fun onError(utteranceId: String?) {
-                            completeUtterance(utteranceId)
-                        }
+                            override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                                completeUtterance(utteranceId)
+                            }
 
-                        override fun onError(utteranceId: String?, errorCode: Int) {
-                            completeUtterance(utteranceId)
+                            @Deprecated("Deprecated in Java")
+                            override fun onError(utteranceId: String?) {
+                                completeUtterance(utteranceId)
+                            }
+
+                            override fun onError(utteranceId: String?, errorCode: Int) {
+                                completeUtterance(utteranceId)
+                            }
                         }
-                    }
-                )
-                _status.value = TtsStatus.READY
+                    )
+                    _status.value = TtsStatus.READY
+                }
             }
         }.onFailure {
             releaseEngineLocked(engine)
@@ -157,23 +167,30 @@ class JapaneseTtsManager @Inject constructor(
     }
 
     fun speak(text: String): Boolean {
-        return speakWithUtteranceId(text) != null
+        return speakInternal(text, trackCompletion = false) != null
     }
 
     fun speakWithUtteranceId(text: String): String? {
+        return speakInternal(text, trackCompletion = true)
+    }
+
+    private fun speakInternal(text: String, trackCompletion: Boolean): String? {
         if (_status.value != TtsStatus.READY) return null
         val engine = tts ?: return null
         completeAllPendingUtterances()
         val utteranceId = "kanadeck_${System.nanoTime()}"
-        val deferred = CompletableDeferred<Unit>()
-        pendingUtterances[utteranceId] = deferred
+        if (trackCompletion) {
+            pendingUtterances[utteranceId] = CompletableDeferred()
+        }
         val result = runCatching {
             engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         }.getOrDefault(TextToSpeech.ERROR)
         if (result == TextToSpeech.SUCCESS) {
             return utteranceId
         }
-        pendingUtterances.remove(utteranceId)?.complete(Unit)
+        if (trackCompletion) {
+            pendingUtterances.remove(utteranceId)?.complete(Unit)
+        }
         return null
     }
 

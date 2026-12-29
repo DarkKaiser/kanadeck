@@ -1,13 +1,16 @@
 package com.darkkaiser.kanadeck.ui.flashcard
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.darkkaiser.kanadeck.audio.JapaneseTtsManager
 import com.darkkaiser.kanadeck.audio.TtsStatus
+import com.darkkaiser.kanadeck.data.catalog.KanaCatalog
 import com.darkkaiser.kanadeck.data.local.prefs.UserPreferencesRepository
 import com.darkkaiser.kanadeck.data.model.KanaFontStyle
 import com.darkkaiser.kanadeck.data.model.KanaItemWithProgress
 import com.darkkaiser.kanadeck.data.model.KanaProgress
+import com.darkkaiser.kanadeck.data.model.KanaScript
 import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.data.model.StudyFilter
 import com.darkkaiser.kanadeck.data.model.UserPreferences
@@ -26,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -65,12 +69,19 @@ data class FlashcardUiState(
 
 @HiltViewModel
 class FlashcardViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
     private val kanaRepository: KanaRepository,
     private val preferencesRepository: UserPreferencesRepository,
     private val deckGenerator: FlashcardDeckGenerator,
     private val ttsManager: JapaneseTtsManager,
     private val hapticFeedbackHelper: HapticFeedbackHelper
 ) : ViewModel() {
+
+    private companion object {
+        const val KEY_DECK_KEYS = "flashcard_deck_keys"
+        const val KEY_CURRENT_INDEX = "flashcard_current_index"
+        const val KEY_IS_FLIPPED = "flashcard_is_flipped"
+    }
 
     private val _uiState = MutableStateFlow(FlashcardUiState())
     val uiState: StateFlow<FlashcardUiState> = _uiState.asStateFlow()
@@ -92,6 +103,51 @@ class FlashcardViewModel @Inject constructor(
     private var appliedFilter: StudyFilter? = null
     private var appliedReviewSignature: Set<Int>? = null
     private var lastShuffleSnapshot: ShuffleSnapshot? = null
+    private var attemptedProcessDeathRestore: Boolean = false
+
+    private fun persistDeckState(state: FlashcardUiState) {
+        savedStateHandle[KEY_DECK_KEYS] = ArrayList(state.deck.map { it.key })
+        savedStateHandle[KEY_CURRENT_INDEX] = state.currentIndex
+        savedStateHandle[KEY_IS_FLIPPED] = state.isFlipped
+    }
+
+    private fun tryRestoreSavedDeck(
+        items: List<KanaItemWithProgress>,
+        filter: StudyFilter
+    ): Triple<List<FlashcardCard>, Int, Boolean>? {
+        val savedKeys = savedStateHandle.get<ArrayList<String>>(KEY_DECK_KEYS) ?: return null
+        if (savedKeys.isEmpty()) return null
+        val scripts = filter.enabledScripts()
+        if (scripts.isEmpty()) return null
+
+        val matchedItems = deckGenerator.filterCharacters(items, filter)
+        val expectedKeys = buildSet {
+            for (item in matchedItems) {
+                for (script in scripts) {
+                    add("${item.character.id}_${script.name}")
+                }
+            }
+        }
+        if (savedKeys.size != expectedKeys.size || savedKeys.toSet() != expectedKeys) {
+            return null
+        }
+
+        val restoredDeck = savedKeys.mapNotNull { key ->
+            val separatorIdx = key.indexOf('_')
+            if (separatorIdx <= 0) return@mapNotNull null
+            val charId = key.substring(0, separatorIdx).toIntOrNull() ?: return@mapNotNull null
+            val script = runCatching { KanaScript.valueOf(key.substring(separatorIdx + 1)) }.getOrNull()
+                ?: return@mapNotNull null
+            val character = KanaCatalog.findById(charId) ?: return@mapNotNull null
+            FlashcardCard(character = character, script = script)
+        }
+        if (restoredDeck.size != savedKeys.size) return null
+
+        val restoredIndex = (savedStateHandle.get<Int>(KEY_CURRENT_INDEX) ?: 0)
+            .coerceIn(0, restoredDeck.lastIndex)
+        val restoredFlipped = savedStateHandle.get<Boolean>(KEY_IS_FLIPPED) ?: false
+        return Triple(restoredDeck, restoredIndex, restoredFlipped)
+    }
 
     init {
         viewModelScope.launch {
@@ -109,34 +165,47 @@ class FlashcardViewModel @Inject constructor(
                 val bookmarkedIds = items.filter { it.progress.isBookmarked }.map { it.character.id }.toSet()
                 val weakIds = items.filter { it.progress.needsReview }.map { it.character.id }.toSet()
 
-                val filterChanged = appliedFilter != prefs.studyFilter
-                val reviewMembershipChanged = when (prefs.studyFilter.reviewFilterMode) {
-                    ReviewFilterMode.BOOKMARKED -> appliedReviewSignature != bookmarkedIds
-                    ReviewFilterMode.WEAK -> appliedReviewSignature != weakIds
-                    ReviewFilterMode.ALL -> false
+                val currentReviewIds = when (prefs.studyFilter.reviewFilterMode) {
+                    ReviewFilterMode.BOOKMARKED -> bookmarkedIds
+                    ReviewFilterMode.WEAK -> weakIds
+                    ReviewFilterMode.ALL -> null
                 }
+                val filterChanged = appliedFilter != prefs.studyFilter
+                val reviewMembershipChanged = currentReviewIds != null && appliedReviewSignature != currentReviewIds
+                val reviewBecameEmpty = currentReviewIds != null &&
+                    currentReviewIds.isEmpty() &&
+                    _uiState.value.deck.isNotEmpty()
 
                 val shouldRebuildDeck = filterChanged ||
+                    reviewBecameEmpty ||
                     (_uiState.value.deck.isEmpty() && reviewMembershipChanged)
 
                 if (shouldRebuildDeck) {
                     lastShuffleSnapshot = null
                     appliedFilter = prefs.studyFilter
-                    appliedReviewSignature = when (prefs.studyFilter.reviewFilterMode) {
-                        ReviewFilterMode.BOOKMARKED -> bookmarkedIds
-                        ReviewFilterMode.WEAK -> weakIds
-                        ReviewFilterMode.ALL -> null
+                    appliedReviewSignature = currentReviewIds
+
+                    val restored = if (!attemptedProcessDeathRestore) {
+                        attemptedProcessDeathRestore = true
+                        tryRestoreSavedDeck(items, prefs.studyFilter)
+                    } else {
+                        null
                     }
-                    val newDeck = deckGenerator.buildShuffledDeck(
+                    attemptedProcessDeathRestore = true
+
+                    val newDeck = restored?.first ?: deckGenerator.buildShuffledDeck(
                         allItems = items,
                         filter = prefs.studyFilter
                     )
-                    _uiState.update {
+                    val newIndex = restored?.second ?: 0
+                    val newFlipped = restored?.third ?: false
+
+                    val updated = _uiState.updateAndGet {
                         it.copy(
                             isLoaded = true,
                             deck = newDeck,
-                            currentIndex = 0,
-                            isFlipped = false,
+                            currentIndex = newIndex,
+                            isFlipped = newFlipped,
                             progressMap = progressMap,
                             studyFilter = prefs.studyFilter,
                             alwaysShowReading = prefs.alwaysShowReading,
@@ -148,6 +217,7 @@ class FlashcardViewModel @Inject constructor(
                             ttsStatus = ttsStatus
                         )
                     }
+                    persistDeckState(updated)
                 } else {
                     _uiState.update {
                         it.copy(
@@ -169,9 +239,10 @@ class FlashcardViewModel @Inject constructor(
     }
 
     fun toggleFlip() {
-        _uiState.update { state ->
+        val updated = _uiState.updateAndGet { state ->
             if (state.currentCard == null) state else state.copy(isFlipped = !state.isFlipped)
         }
+        persistDeckState(updated)
     }
 
     private fun computeReviewSignature(
@@ -193,9 +264,10 @@ class FlashcardViewModel @Inject constructor(
 
         if (state.currentIndex + 1 < state.deck.size) {
             val nextIndex = state.currentIndex + 1
-            _uiState.update {
+            val updated = _uiState.updateAndGet {
                 it.copy(currentIndex = nextIndex, isFlipped = false)
             }
+            persistDeckState(updated)
             if (state.autoPlayTts) {
                 state.deck.getOrNull(nextIndex)?.let { ttsManager.speak(it.character.hiragana) }
             }
@@ -210,13 +282,14 @@ class FlashcardViewModel @Inject constructor(
                 filter = currentFilter,
                 lastCardKey = lastKey
             )
-            _uiState.update {
+            val updated = _uiState.updateAndGet {
                 it.copy(
                     deck = newDeck,
                     currentIndex = 0,
                     isFlipped = false
                 )
             }
+            persistDeckState(updated)
             if (newDeck.isNotEmpty()) {
                 viewModelScope.launch {
                     _events.emit(FlashcardEvent.RoundCompleted)
@@ -237,9 +310,10 @@ class FlashcardViewModel @Inject constructor(
         }
 
         val prevIndex = state.currentIndex - 1
-        _uiState.update {
+        val updated = _uiState.updateAndGet {
             it.copy(currentIndex = prevIndex, isFlipped = false)
         }
+        persistDeckState(updated)
         if (state.autoPlayTts) {
             state.deck.getOrNull(prevIndex)?.let { ttsManager.speak(it.character.hiragana) }
         }
@@ -265,13 +339,14 @@ class FlashcardViewModel @Inject constructor(
         if (state.vibrateOnCardChange && newDeck.isNotEmpty()) {
             hapticFeedbackHelper.performCardTick()
         }
-        _uiState.update {
+        val updated = _uiState.updateAndGet {
             it.copy(
                 deck = newDeck,
                 currentIndex = 0,
                 isFlipped = false
             )
         }
+        persistDeckState(updated)
         if (newDeck.isNotEmpty()) {
             viewModelScope.launch {
                 _events.emit(FlashcardEvent.DeckShuffled)
@@ -292,13 +367,14 @@ class FlashcardViewModel @Inject constructor(
         if (state.vibrateOnCardChange) {
             hapticFeedbackHelper.performCardTick()
         }
-        _uiState.update {
+        val updated = _uiState.updateAndGet {
             it.copy(
                 deck = snapshot.deck,
                 currentIndex = snapshot.currentIndex.coerceIn(0, snapshot.deck.lastIndex),
                 isFlipped = snapshot.isFlipped
             )
         }
+        persistDeckState(updated)
         if (state.autoPlayTts) {
             snapshot.deck.getOrNull(snapshot.currentIndex)?.let {
                 ttsManager.speak(it.character.hiragana)
@@ -389,13 +465,14 @@ class FlashcardViewModel @Inject constructor(
                 allItems = items,
                 filter = prefs.studyFilter
             )
-            _uiState.update {
+            val updated = _uiState.updateAndGet {
                 it.copy(
                     deck = newDeck,
                     currentIndex = 0,
                     isFlipped = false
                 )
             }
+            persistDeckState(updated)
         }
     }
 

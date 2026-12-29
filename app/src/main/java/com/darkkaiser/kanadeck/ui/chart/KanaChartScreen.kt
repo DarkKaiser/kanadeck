@@ -131,6 +131,7 @@ fun KanaChartScreen(
     val searchFocusRequester = remember { FocusRequester() }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
+    var pendingSearchFocus by remember { mutableStateOf(false) }
     var previousStatusFilter by rememberSaveable { mutableStateOf(uiState.statusFilter) }
     var stickyHeaderHeightPx by remember { mutableIntStateOf(0) }
 
@@ -143,12 +144,14 @@ fun KanaChartScreen(
 
     BackHandler(enabled = isSearchActive) {
         isSearchActive = false
+        pendingSearchFocus = false
         viewModel.updateSearchQuery("")
         focusManager.clearFocus()
     }
 
-    LaunchedEffect(isSearchActive) {
-        if (isSearchActive) {
+    LaunchedEffect(isSearchActive, pendingSearchFocus) {
+        if (isSearchActive && pendingSearchFocus && uiState.selectedItem == null) {
+            pendingSearchFocus = false
             searchFocusRequester.requestFocus()
         }
     }
@@ -256,9 +259,11 @@ fun KanaChartScreen(
                         onClick = {
                             if (isSearchActive) {
                                 isSearchActive = false
+                                pendingSearchFocus = false
                                 viewModel.updateSearchQuery("")
                                 focusManager.clearFocus()
                             } else {
+                                pendingSearchFocus = true
                                 isSearchActive = true
                             }
                         }

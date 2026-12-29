@@ -136,7 +136,6 @@ fun QuizScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            onQuizInProgressChanged(false)
             viewModel.stopTts()
         }
     }

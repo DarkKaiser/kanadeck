@@ -6,7 +6,7 @@ import androidx.room.RoomDatabase
 @Database(
     entities = [KanaProgressEntity::class],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class KanaDeckDatabase : RoomDatabase() {
     abstract fun kanaProgressDao(): KanaProgressDao
