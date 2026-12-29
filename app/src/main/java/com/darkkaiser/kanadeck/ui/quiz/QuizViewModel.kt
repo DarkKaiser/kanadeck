@@ -303,6 +303,7 @@ class QuizViewModel @Inject constructor(
     }
 
     fun speakCurrentQuestion() {
+        autoAdvanceJob?.cancel()
         val question = _uiState.value.currentQuestion ?: return
         val spoken = ttsManager.speak(question.target.hiragana)
         if (!spoken) {
@@ -318,6 +319,7 @@ class QuizViewModel @Inject constructor(
     }
 
     fun toggleBookmark(characterId: Int) {
+        autoAdvanceJob?.cancel()
         viewModelScope.launch {
             kanaRepository.toggleBookmark(characterId)
         }

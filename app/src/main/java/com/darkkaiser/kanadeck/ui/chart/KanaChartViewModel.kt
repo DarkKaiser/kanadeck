@@ -4,10 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.darkkaiser.kanadeck.audio.JapaneseTtsManager
 import com.darkkaiser.kanadeck.data.local.prefs.UserPreferencesRepository
+import com.darkkaiser.kanadeck.data.model.ChartDisplayMode
 import com.darkkaiser.kanadeck.data.model.KanaCategory
 import com.darkkaiser.kanadeck.data.model.KanaFontStyle
 import com.darkkaiser.kanadeck.data.model.KanaItemWithProgress
-import com.darkkaiser.kanadeck.data.model.KanaScript
 import com.darkkaiser.kanadeck.data.model.QuizSource
 import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.data.repository.KanaRepository
@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -28,12 +29,15 @@ sealed interface KanaChartEvent {
 }
 
 data class KanaChartUiState(
-    val selectedScript: KanaScript = KanaScript.HIRAGANA,
+    val displayMode: ChartDisplayMode = ChartDisplayMode.HIRAGANA,
     val statusFilter: ReviewFilterMode = ReviewFilterMode.ALL,
+    val searchQuery: String = "",
     val fontStyle: KanaFontStyle = KanaFontStyle.SERIF,
+    val allItems: List<KanaItemWithProgress> = emptyList(),
     val seionByRow: Map<String, List<KanaItemWithProgress>> = emptyMap(),
     val dakuonByRow: Map<String, List<KanaItemWithProgress>> = emptyMap(),
     val yoonByRow: Map<String, List<KanaItemWithProgress>> = emptyMap(),
+    val searchResults: List<KanaItemWithProgress> = emptyList(),
     val bookmarkedCount: Int = 0,
     val weakCount: Int = 0,
     val totalCount: Int = 104,
@@ -52,11 +56,13 @@ class KanaChartViewModel @Inject constructor(
     private val ttsManager: JapaneseTtsManager
 ) : ViewModel() {
 
-    private val selectedScript = MutableStateFlow(KanaScript.HIRAGANA)
+    private val displayMode = MutableStateFlow(ChartDisplayMode.HIRAGANA)
     private val statusFilter = MutableStateFlow(ReviewFilterMode.ALL)
+    private val searchQuery = MutableStateFlow("")
     private val selectedCharacterId = MutableStateFlow<Int?>(null)
+    private val detailNavigationIds = MutableStateFlow<List<Int>>(emptyList())
 
-    private var latestFilteredOrderedItems: List<KanaItemWithProgress> = emptyList()
+    private var latestFilteredOrderedIds: List<Int> = emptyList()
 
     private val _events = MutableSharedFlow<KanaChartEvent>()
     val events: SharedFlow<KanaChartEvent> = _events.asSharedFlow()
@@ -64,10 +70,12 @@ class KanaChartViewModel @Inject constructor(
     val uiState: StateFlow<KanaChartUiState> = combine(
         kanaRepository.observeAllKanaWithProgress(),
         preferencesRepository.userPreferences,
-        selectedScript,
+        displayMode,
         statusFilter,
-        selectedCharacterId
-    ) { allItems, prefs, script, filter, detailId ->
+        combine(searchQuery, selectedCharacterId, detailNavigationIds) { query, detailId, navIds ->
+            Triple(query, detailId, navIds)
+        }
+    ) { allItems, prefs, mode, filter, (query, detailId, navIds) ->
         val seion = allItems
             .filter { it.character.category == KanaCategory.SEION }
             .groupBy { it.character.chartRowKey }
@@ -85,25 +93,44 @@ class KanaChartViewModel @Inject constructor(
         val studiedCount = allItems.count { it.progress.totalAttempts > 0 }
         val overallAccuracyPercent = if (totalAttempts == 0) 0 else ((totalCorrect * 100f) / totalAttempts).toInt()
 
-        val navigationPool = when (filter) {
-            ReviewFilterMode.ALL -> allItems
-            ReviewFilterMode.BOOKMARKED -> allItems.filter { it.progress.isBookmarked }
-            ReviewFilterMode.WEAK -> allItems.filter { it.progress.needsReview }
+        val trimmedQuery = query.trim().lowercase()
+        val searchResults = if (trimmedQuery.isEmpty()) {
+            emptyList()
+        } else {
+            allItems.filter { item ->
+                val c = item.character
+                c.hiragana.contains(trimmedQuery) ||
+                    c.katakana.contains(trimmedQuery) ||
+                    c.romaji.lowercase().contains(trimmedQuery) ||
+                    c.koreanReading.contains(trimmedQuery)
+            }
         }
-        latestFilteredOrderedItems = navigationPool
 
+        val navigationPool = when {
+            trimmedQuery.isNotEmpty() -> searchResults
+            filter == ReviewFilterMode.BOOKMARKED -> allItems.filter { it.progress.isBookmarked }
+            filter == ReviewFilterMode.WEAK -> allItems.filter { it.progress.needsReview }
+            else -> allItems
+        }
+        val poolIds = navigationPool.map { it.character.id }
+        latestFilteredOrderedIds = poolIds
+
+        val activeNavIds = if (navIds.isNotEmpty()) navIds else poolIds
         val currentItem = detailId?.let { id -> allItems.firstOrNull { it.character.id == id } }
         val currentIdx = currentItem?.let { item ->
-            navigationPool.indexOfFirst { it.character.id == item.character.id }
+            activeNavIds.indexOf(item.character.id)
         } ?: -1
 
         KanaChartUiState(
-            selectedScript = script,
+            displayMode = mode,
             statusFilter = filter,
+            searchQuery = query,
             fontStyle = prefs.fontStyle,
+            allItems = allItems,
             seionByRow = seion,
             dakuonByRow = dakuon,
             yoonByRow = yoon,
+            searchResults = searchResults,
             bookmarkedCount = bookmarkedCount,
             weakCount = weakCount,
             totalCount = allItems.size,
@@ -112,7 +139,7 @@ class KanaChartViewModel @Inject constructor(
             overallAccuracyPercent = overallAccuracyPercent,
             selectedItem = currentItem,
             canSelectPrevious = currentIdx > 0,
-            canSelectNext = currentIdx in 0 until navigationPool.lastIndex
+            canSelectNext = currentIdx in 0 until activeNavIds.lastIndex
         )
     }.stateIn(
         scope = viewModelScope,
@@ -120,15 +147,20 @@ class KanaChartViewModel @Inject constructor(
         initialValue = KanaChartUiState()
     )
 
-    fun selectScript(script: KanaScript) {
-        selectedScript.value = script
+    fun selectDisplayMode(mode: ChartDisplayMode) {
+        displayMode.value = mode
     }
 
     fun selectStatusFilter(mode: ReviewFilterMode) {
         statusFilter.value = mode
     }
 
+    fun updateSearchQuery(query: String) {
+        searchQuery.value = query
+    }
+
     fun onCellClicked(item: KanaItemWithProgress) {
+        detailNavigationIds.value = latestFilteredOrderedIds
         selectedCharacterId.value = item.character.id
         if (!ttsManager.speak(item.character.hiragana)) {
             viewModelScope.launch { _events.emit(KanaChartEvent.TtsUnavailable) }
@@ -137,11 +169,12 @@ class KanaChartViewModel @Inject constructor(
 
     fun selectAdjacentItem(delta: Int) {
         val currentId = selectedCharacterId.value ?: return
-        val pool = latestFilteredOrderedItems
-        if (pool.isEmpty()) return
-        val currentIdx = pool.indexOfFirst { it.character.id == currentId }
+        val navIds = detailNavigationIds.value.ifEmpty { latestFilteredOrderedIds }
+        if (navIds.isEmpty()) return
+        val currentIdx = navIds.indexOf(currentId)
         if (currentIdx == -1) return
-        val target = pool.getOrNull(currentIdx + delta) ?: return
+        val targetId = navIds.getOrNull(currentIdx + delta) ?: return
+        val target = uiState.value.allItems.firstOrNull { it.character.id == targetId } ?: return
         selectedCharacterId.value = target.character.id
         if (!ttsManager.speak(target.character.hiragana)) {
             viewModelScope.launch { _events.emit(KanaChartEvent.TtsUnavailable) }
@@ -150,6 +183,7 @@ class KanaChartViewModel @Inject constructor(
 
     fun dismissDetail() {
         selectedCharacterId.value = null
+        detailNavigationIds.value = emptyList()
     }
 
     fun speak(item: KanaItemWithProgress) {
@@ -176,8 +210,20 @@ class KanaChartViewModel @Inject constructor(
 
     fun prepareStudyForCurrentFilter(onReady: () -> Unit) {
         val mode = statusFilter.value
+        val currentDisplayMode = displayMode.value
         viewModelScope.launch {
-            preferencesRepository.setReviewFilterMode(mode)
+            val prefs = preferencesRepository.userPreferences.first()
+            if (!prefs.studyFilter.hasAnyScript) {
+                preferencesRepository.updateStudyFilter(
+                    prefs.studyFilter.copy(
+                        includeHiragana = currentDisplayMode != ChartDisplayMode.KATAKANA,
+                        includeKatakana = currentDisplayMode != ChartDisplayMode.HIRAGANA,
+                        reviewFilterMode = mode
+                    )
+                )
+            } else {
+                preferencesRepository.setReviewFilterMode(mode)
+            }
             onReady()
         }
     }

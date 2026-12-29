@@ -2,9 +2,12 @@ package com.darkkaiser.kanadeck.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.darkkaiser.kanadeck.audio.JapaneseTtsManager
+import com.darkkaiser.kanadeck.audio.TtsStatus
 import com.darkkaiser.kanadeck.data.local.prefs.UserPreferencesRepository
 import com.darkkaiser.kanadeck.data.model.KanaFontStyle
 import com.darkkaiser.kanadeck.data.model.ThemeMode
+import com.darkkaiser.kanadeck.data.model.TtsSpeechRate
 import com.darkkaiser.kanadeck.data.model.UserPreferences
 import com.darkkaiser.kanadeck.data.repository.KanaRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -19,13 +22,17 @@ import javax.inject.Inject
 
 sealed interface SettingsEvent {
     data object DataCleared : SettingsEvent
+    data object TtsUnavailable : SettingsEvent
 }
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val preferencesRepository: UserPreferencesRepository,
-    private val kanaRepository: KanaRepository
+    private val kanaRepository: KanaRepository,
+    private val ttsManager: JapaneseTtsManager
 ) : ViewModel() {
+
+    val ttsStatus: StateFlow<TtsStatus> = ttsManager.status
 
     val preferences: StateFlow<UserPreferences> = preferencesRepository.userPreferences
         .stateIn(
@@ -55,6 +62,22 @@ class SettingsViewModel @Inject constructor(
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { preferencesRepository.setThemeMode(mode) }
+    }
+
+    fun setTtsSpeechRate(rate: TtsSpeechRate) {
+        ttsManager.setSpeechRate(rate.rate)
+        viewModelScope.launch { preferencesRepository.setTtsSpeechRate(rate) }
+    }
+
+    fun testTtsVoice() {
+        val spoken = ttsManager.speak("あ、い、う")
+        if (!spoken) {
+            viewModelScope.launch { _events.emit(SettingsEvent.TtsUnavailable) }
+        }
+    }
+
+    fun stopTts() {
+        ttsManager.stop()
     }
 
     fun clearStudyStats() {

@@ -282,6 +282,18 @@ class FlashcardViewModel @Inject constructor(
     fun setAutoPlayTts(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setAutoPlayTts(enabled)
+            if (enabled) {
+                val status = ttsManager.status.value
+                if (status == TtsStatus.READY) {
+                    _uiState.value.currentCard?.let { card ->
+                        if (!ttsManager.speak(card.character.hiragana)) {
+                            _events.emit(FlashcardEvent.TtsUnavailable)
+                        }
+                    }
+                } else if (status != TtsStatus.INITIALIZING) {
+                    _events.emit(FlashcardEvent.TtsUnavailable)
+                }
+            }
         }
     }
 

@@ -26,6 +26,8 @@ class JapaneseTtsManager @Inject constructor(
 
     @Volatile
     private var tts: TextToSpeech? = null
+    @Volatile
+    private var speechRate: Float = 0.92f
     private val initLock = Any()
 
     init {
@@ -49,7 +51,7 @@ class JapaneseTtsManager @Inject constructor(
                         ) {
                             _status.value = TtsStatus.JAPANESE_NOT_SUPPORTED
                         } else {
-                            engine.setSpeechRate(0.92f)
+                            engine.setSpeechRate(speechRate)
                             _status.value = TtsStatus.READY
                         }
                     } else {
@@ -77,6 +79,11 @@ class JapaneseTtsManager @Inject constructor(
             tts = null
         }
         initialize()
+    }
+
+    fun setSpeechRate(rate: Float) {
+        speechRate = rate
+        tts?.setSpeechRate(rate)
     }
 
     fun speak(text: String): Boolean {

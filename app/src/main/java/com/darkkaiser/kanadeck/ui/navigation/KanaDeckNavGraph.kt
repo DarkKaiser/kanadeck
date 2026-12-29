@@ -23,6 +23,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,6 +59,7 @@ fun KanaDeckApp() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     var isQuizInProgress by remember { mutableStateOf(false) }
+    var quizResetTrigger by remember { mutableIntStateOf(0) }
 
     val showBottomBar = !(
         currentDestination?.route == TopLevelDestination.QUIZ.route && isQuizInProgress
@@ -115,7 +117,10 @@ fun KanaDeckApp() {
                 FlashcardScreen()
             }
             composable(TopLevelDestination.QUIZ.route) {
-                QuizScreen(onQuizInProgressChanged = { isQuizInProgress = it })
+                QuizScreen(
+                    resetToSetupTrigger = quizResetTrigger,
+                    onQuizInProgressChanged = { isQuizInProgress = it }
+                )
             }
             composable(TopLevelDestination.CHART.route) {
                 KanaChartScreen(
@@ -129,6 +134,7 @@ fun KanaDeckApp() {
                         }
                     },
                     onNavigateToQuiz = {
+                        quizResetTrigger++
                         navController.navigate(TopLevelDestination.QUIZ.route) {
                             popUpTo(navController.graph.findStartDestination().id) {
                                 saveState = true

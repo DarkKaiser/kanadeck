@@ -58,6 +58,7 @@
     <string name="tts_unavailable_snackbar">이 기기에서 일본어 음성(TTS)을 사용할 수 없습니다.</string>
     <string name="cd_toggle_weak">취약 글자 전환</string>
     <string name="filter_apply_count">적용 (%1$d장)</string>
+    <string name="filter_apply_count_questions">적용 (%1$d문제)</string>
     <string name="filter_empty_preview">선택된 조건에 해당하는 카드가 없습니다.</string>
 
     <!-- Quiz Screen -->
@@ -112,6 +113,14 @@
     <string name="chart_unmark_weak">취약 글자 해제</string>
     <string name="chart_bookmark_add">즐겨찾기 추가</string>
     <string name="chart_bookmark_remove">즐겨찾기 해제</string>
+    <string name="chart_bookmark_add_short">즐겨찾기</string>
+    <string name="chart_bookmark_remove_short">저장됨</string>
+    <string name="chart_detail_speak">발음 듣기</string>
+    <string name="chart_script_both">함께</string>
+    <string name="chart_search_hint">발음·가나 검색 (예: 츠, tsu, あ)</string>
+    <string name="chart_search_empty">검색 결과가 없습니다.</string>
+    <string name="cd_search">검색</string>
+    <string name="cd_clear_search">검색어 지우기</string>
     <string name="chart_legend_weak">복습 필요</string>
     <string name="chart_legend_bookmarked">즐겨찾기</string>
     <string name="chart_filter_all">전체</string>
@@ -134,6 +143,14 @@
     <string name="settings_vibrate_desc">이전/다음 카드로 넘어갈 때 가벼운 진동 피드백을 줍니다</string>
     <string name="settings_auto_tts">글자 전환 시 발음 자동 재생</string>
     <string name="settings_auto_tts_desc">다음 카드로 넘어갈 때 일본어 발음을 자동으로 읽어줍니다</string>
+    <string name="settings_tts_rate">발음 속도</string>
+    <string name="settings_tts_rate_slow">느리게</string>
+    <string name="settings_tts_rate_normal">보통</string>
+    <string name="settings_tts_rate_fast">빠르게</string>
+    <string name="settings_tts_test">음성 테스트</string>
+    <string name="settings_tts_status_ready">일본어 음성 사용 가능</string>
+    <string name="settings_tts_status_initializing">음성 엔진 준비 중…</string>
+    <string name="settings_tts_status_unavailable">일본어 음성 미지원</string>
     <string name="settings_font_style">일본어 글꼴 스타일</string>
     <string name="settings_font_serif">명조 (Serif)</string>
     <string name="settings_font_sans">고딕 (Sans-serif)</string>

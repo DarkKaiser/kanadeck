@@ -15,6 +15,7 @@ import com.darkkaiser.kanadeck.data.model.QuizType
 import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.data.model.StudyFilter
 import com.darkkaiser.kanadeck.data.model.ThemeMode
+import com.darkkaiser.kanadeck.data.model.TtsSpeechRate
 import com.darkkaiser.kanadeck.data.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -43,6 +44,7 @@ class UserPreferencesRepository @Inject constructor(
         val AUTO_ADVANCE_QUIZ_ON_CORRECT = booleanPreferencesKey("auto_advance_quiz_on_correct")
         val FONT_STYLE = stringPreferencesKey("font_style")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val TTS_SPEECH_RATE = stringPreferencesKey("tts_speech_rate")
         val LAST_QUIZ_TYPE = stringPreferencesKey("last_quiz_type")
         val LAST_QUIZ_SOURCE = stringPreferencesKey("last_quiz_source")
         val LAST_QUIZ_QUESTION_COUNT = intPreferencesKey("last_quiz_question_count")
@@ -78,6 +80,10 @@ class UserPreferencesRepository @Inject constructor(
                 ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
                 ?: ThemeMode.SYSTEM
 
+            val ttsSpeechRate = prefs[Keys.TTS_SPEECH_RATE]
+                ?.let { runCatching { TtsSpeechRate.valueOf(it) }.getOrNull() }
+                ?: TtsSpeechRate.NORMAL
+
             val lastQuizType = prefs[Keys.LAST_QUIZ_TYPE]
                 ?.let { runCatching { QuizType.valueOf(it) }.getOrNull() }
                 ?: QuizType.KANA_TO_READING
@@ -108,6 +114,7 @@ class UserPreferencesRepository @Inject constructor(
                 autoAdvanceQuizOnCorrect = prefs[Keys.AUTO_ADVANCE_QUIZ_ON_CORRECT] ?: false,
                 fontStyle = fontStyle,
                 themeMode = themeMode,
+                ttsSpeechRate = ttsSpeechRate,
                 lastQuizType = lastQuizType,
                 lastQuizSource = lastQuizSource,
                 lastQuizQuestionCount = lastQuizQuestionCount
@@ -152,6 +159,10 @@ class UserPreferencesRepository @Inject constructor(
 
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    suspend fun setTtsSpeechRate(rate: TtsSpeechRate) {
+        dataStore.edit { it[Keys.TTS_SPEECH_RATE] = rate.name }
     }
 
     suspend fun setLastQuizType(type: QuizType) {

@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -16,6 +17,7 @@ import androidx.lifecycle.viewModelScope
 import com.darkkaiser.kanadeck.audio.JapaneseTtsManager
 import com.darkkaiser.kanadeck.data.local.prefs.UserPreferencesRepository
 import com.darkkaiser.kanadeck.data.model.ThemeMode
+import com.darkkaiser.kanadeck.data.model.TtsSpeechRate
 import com.darkkaiser.kanadeck.ui.navigation.KanaDeckApp
 import com.darkkaiser.kanadeck.ui.theme.KanaDeckTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -37,6 +39,14 @@ class MainViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = ThemeMode.SYSTEM
         )
+
+    val ttsSpeechRate: StateFlow<TtsSpeechRate> = preferencesRepository.userPreferences
+        .map { it.ttsSpeechRate }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = TtsSpeechRate.NORMAL
+        )
 }
 
 @AndroidEntryPoint
@@ -57,10 +67,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             val mainViewModel: MainViewModel = hiltViewModel()
             val themeMode by mainViewModel.themeMode.collectAsStateWithLifecycle()
+            val ttsSpeechRate by mainViewModel.ttsSpeechRate.collectAsStateWithLifecycle()
             val isDark = when (themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
+            }
+
+            LaunchedEffect(ttsSpeechRate) {
+                ttsManager.setSpeechRate(ttsSpeechRate.rate)
             }
 
             DisposableEffect(isDark) {

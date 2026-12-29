@@ -65,6 +65,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,14 +98,21 @@ import com.darkkaiser.kanadeck.ui.theme.toFontFamily
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuizScreen(
+    resetToSetupTrigger: Int = 0,
     onQuizInProgressChanged: (Boolean) -> Unit = {},
     viewModel: QuizViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
-    var showExitDialog by remember { mutableStateOf(false) }
-    var showFilterSheet by remember { mutableStateOf(false) }
+    var showExitDialog by rememberSaveable { mutableStateOf(false) }
+    var showFilterSheet by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(resetToSetupTrigger) {
+        if (resetToSetupTrigger > 0 && uiState.phase != QuizPhase.SETUP) {
+            viewModel.resetToSetup()
+        }
+    }
 
     LaunchedEffect(uiState.phase) {
         onQuizInProgressChanged(uiState.phase == QuizPhase.IN_PROGRESS)
@@ -163,9 +171,14 @@ fun QuizScreen(
                     }
                 },
                 actions = {
-                    if (uiState.phase == QuizPhase.IN_PROGRESS && uiState.selectedOptionIndex != null) {
-                        val currentTarget = uiState.currentQuestion?.target
-                        if (currentTarget != null) {
+                    if (uiState.phase == QuizPhase.IN_PROGRESS) {
+                        val currentQuestion = uiState.currentQuestion
+                        val canShowBookmark = currentQuestion != null && (
+                            uiState.selectedOptionIndex != null ||
+                                currentQuestion.quizType != QuizType.LISTENING_TO_KANA
+                            )
+                        if (canShowBookmark) {
+                            val currentTarget = currentQuestion.target
                             val isBookmarked = uiState.progressMap[currentTarget.id]?.isBookmarked == true
                             IconButton(onClick = { viewModel.toggleBookmark(currentTarget.id) }) {
                                 Icon(
@@ -182,7 +195,16 @@ fun QuizScreen(
                 )
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = if (uiState.phase == QuizPhase.IN_PROGRESS) {
+                    Modifier.navigationBarsPadding()
+                } else {
+                    Modifier
+                }
+            )
+        },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         Box(
@@ -210,9 +232,11 @@ fun QuizScreen(
                             progress = (uiState.currentQuestionIndex + 1).toFloat() / uiState.questions.size.toFloat(),
                             selectedOptionIndex = uiState.selectedOptionIndex,
                             isLastQuestion = uiState.isLastQuestion,
+                            isTargetBookmarked = uiState.progressMap[question.target.id]?.isBookmarked == true,
                             fontStyle = uiState.fontStyle,
                             onSelectOption = viewModel::selectOption,
                             onSpeak = viewModel::speakCurrentQuestion,
+                            onToggleBookmark = { viewModel.toggleBookmark(question.target.id) },
                             onNext = viewModel::nextQuestion
                         )
                     }
@@ -630,9 +654,11 @@ private fun QuizInProgressContent(
     progress: Float,
     selectedOptionIndex: Int?,
     isLastQuestion: Boolean,
+    isTargetBookmarked: Boolean,
     fontStyle: KanaFontStyle,
     onSelectOption: (Int) -> Unit,
     onSpeak: () -> Unit,
+    onToggleBookmark: () -> Unit,
     onNext: () -> Unit
 ) {
     val isKorean = isKoreanLocale()
@@ -676,7 +702,7 @@ private fun QuizInProgressContent(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            modifier = Modifier.padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
@@ -702,8 +728,22 @@ private fun QuizInProgressContent(
                                     MaterialTheme.colorScheme.onErrorContainer
                                 },
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
+                            IconButton(onClick = onToggleBookmark) {
+                                Icon(
+                                    imageVector = if (isTargetBookmarked) Icons.Rounded.Star else Icons.Outlined.StarOutline,
+                                    contentDescription = stringResource(R.string.cd_bookmark),
+                                    tint = if (isTargetBookmarked) {
+                                        BookmarkGold
+                                    } else if (isCorrect) {
+                                        MaterialTheme.colorScheme.onTertiaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onErrorContainer
+                                    }
+                                )
+                            }
                         }
                     }
                 } else {
@@ -1134,6 +1174,7 @@ private fun QuizResultContent(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(
+                                modifier = Modifier.weight(1f),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
@@ -1141,12 +1182,16 @@ private fun QuizResultContent(
                                     text = "${character.hiragana} / ${character.katakana}",
                                     fontFamily = kanaFont,
                                     fontSize = 22.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = character.formattedReading(isKorean),
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                             Row {

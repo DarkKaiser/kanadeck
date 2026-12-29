@@ -119,6 +119,18 @@ enum class KanaFontStyle {
     SANS_SERIF
 }
 
+enum class TtsSpeechRate(val rate: Float) {
+    SLOW(0.7f),
+    NORMAL(0.92f),
+    FAST(1.15f)
+}
+
+enum class ChartDisplayMode {
+    HIRAGANA,
+    KATAKANA,
+    BOTH
+}
+
 data class UserPreferences(
     val studyFilter: StudyFilter = StudyFilter(),
     val alwaysShowReading: Boolean = false,
@@ -127,6 +139,7 @@ data class UserPreferences(
     val autoAdvanceQuizOnCorrect: Boolean = false,
     val fontStyle: KanaFontStyle = KanaFontStyle.SERIF,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val ttsSpeechRate: TtsSpeechRate = TtsSpeechRate.NORMAL,
     val lastQuizType: QuizType = QuizType.KANA_TO_READING,
     val lastQuizSource: QuizSource = QuizSource.CURRENT_FILTER,
     val lastQuizQuestionCount: Int? = 10

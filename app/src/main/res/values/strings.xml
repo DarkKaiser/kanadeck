@@ -58,6 +58,7 @@
     <string name="tts_unavailable_snackbar">Japanese speech engine is unavailable on this device.</string>
     <string name="cd_toggle_weak">Toggle weak mark</string>
     <string name="filter_apply_count">Apply (%1$d)</string>
+    <string name="filter_apply_count_questions">Apply (%1$d items)</string>
     <string name="filter_empty_preview">No cards match the selected filter.</string>
 
     <!-- Quiz Screen -->
@@ -112,6 +113,14 @@
     <string name="chart_unmark_weak">Clear Weak Mark</string>
     <string name="chart_bookmark_add">Add Bookmark</string>
     <string name="chart_bookmark_remove">Remove Bookmark</string>
+    <string name="chart_bookmark_add_short">Bookmark</string>
+    <string name="chart_bookmark_remove_short">Saved</string>
+    <string name="chart_detail_speak">Listen</string>
+    <string name="chart_script_both">Both</string>
+    <string name="chart_search_hint">Search reading or kana (e.g. tsu, あ)</string>
+    <string name="chart_search_empty">No matching characters.</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_clear_search">Clear search</string>
     <string name="chart_legend_weak">Weak</string>
     <string name="chart_legend_bookmarked">Bookmarked</string>
     <string name="chart_filter_all">All</string>
@@ -134,6 +143,14 @@
     <string name="settings_vibrate_desc">Short vibration when moving to the previous or next card</string>
     <string name="settings_auto_tts">Auto-play pronunciation</string>
     <string name="settings_auto_tts_desc">Automatically speak Japanese pronunciation when switching cards</string>
+    <string name="settings_tts_rate">Speech rate</string>
+    <string name="settings_tts_rate_slow">Slow</string>
+    <string name="settings_tts_rate_normal">Normal</string>
+    <string name="settings_tts_rate_fast">Fast</string>
+    <string name="settings_tts_test">Test voice</string>
+    <string name="settings_tts_status_ready">Japanese voice ready</string>
+    <string name="settings_tts_status_initializing">Initializing speech engine…</string>
+    <string name="settings_tts_status_unavailable">Japanese voice unavailable</string>
     <string name="settings_font_style">Japanese font style</string>
     <string name="settings_font_serif">Serif (Mincho)</string>
     <string name="settings_font_sans">Sans-serif (Gothic)</string>
