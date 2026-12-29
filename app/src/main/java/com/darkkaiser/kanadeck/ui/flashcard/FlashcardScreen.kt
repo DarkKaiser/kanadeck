@@ -76,6 +76,7 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun FlashcardScreen(
     refreshTrigger: Int = 0,
+    onRefreshTriggerConsumed: () -> Unit = {},
     viewModel: FlashcardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -86,6 +87,7 @@ fun FlashcardScreen(
     LaunchedEffect(refreshTrigger) {
         if (refreshTrigger > 0) {
             viewModel.refreshDeckIfNeeded()
+            onRefreshTriggerConsumed()
         }
     }
 

@@ -110,6 +110,7 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun QuizScreen(
     resetToSetupTrigger: Int = 0,
+    onResetToSetupConsumed: () -> Unit = {},
     onQuizInProgressChanged: (Boolean) -> Unit = {},
     onNavigateToFlashcard: () -> Unit = {},
     viewModel: QuizViewModel = hiltViewModel()
@@ -121,8 +122,11 @@ fun QuizScreen(
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(resetToSetupTrigger) {
-        if (resetToSetupTrigger > 0 && uiState.phase != QuizPhase.SETUP) {
-            viewModel.resetToSetup()
+        if (resetToSetupTrigger > 0) {
+            if (uiState.phase != QuizPhase.SETUP) {
+                viewModel.resetToSetup()
+            }
+            onResetToSetupConsumed()
         }
     }
 
@@ -794,8 +798,8 @@ private fun QuizInProgressContent(
                 contentAlignment = Alignment.Center
             ) {
                 if (answered) {
-                    val selectedOpt = question.options[selectedOptionIndex]
-                    val isCorrect = selectedOpt.isCorrect
+                    val selectedOpt = question.options.getOrNull(selectedOptionIndex)
+                    val isCorrect = selectedOpt?.isCorrect == true
                     val answerSummary = "${question.target.textFor(question.script)} (${question.target.formattedReading(isKorean)})"
 
                     Surface(

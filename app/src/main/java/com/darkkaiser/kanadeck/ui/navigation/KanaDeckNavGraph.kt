@@ -123,11 +123,15 @@ fun KanaDeckApp() {
                 .windowInsetsPadding(horizontalSafeInsets)
         ) {
             composable(TopLevelDestination.FLASHCARD.route) {
-                FlashcardScreen(refreshTrigger = flashcardRefreshTrigger)
+                FlashcardScreen(
+                    refreshTrigger = flashcardRefreshTrigger,
+                    onRefreshTriggerConsumed = { flashcardRefreshTrigger = 0 }
+                )
             }
             composable(TopLevelDestination.QUIZ.route) {
                 QuizScreen(
                     resetToSetupTrigger = quizResetTrigger,
+                    onResetToSetupConsumed = { quizResetTrigger = 0 },
                     onQuizInProgressChanged = { isQuizInProgress = it },
                     onNavigateToFlashcard = {
                         flashcardRefreshTrigger++

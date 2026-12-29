@@ -410,14 +410,18 @@ class QuizViewModel @Inject constructor(
             null
         }
 
+        val alreadyMissedInSession = state.missedCharacters.any { it.id == question.target.id }
+
         viewModelScope.launch {
             kanaRepository.recordQuizAnswer(
                 characterId = question.target.id,
-                isCorrect = option.isCorrect
+                isCorrect = option.isCorrect,
+                clearWeakOnCorrect = !alreadyMissedInSession
             )
         }
 
         if (option.isCorrect && state.autoAdvanceOnCorrect) {
+            val expectedQuestionIndex = state.currentQuestionIndex
             autoAdvanceJob?.cancel()
             autoAdvanceJob = viewModelScope.launch {
                 val minDelayJob = launch { delay(700L) }
@@ -425,16 +429,27 @@ class QuizViewModel @Inject constructor(
                     ttsManager.awaitUtteranceDone(spokenUtteranceId, timeoutMillis = 1800L)
                 }
                 minDelayJob.join()
-                nextQuestion()
+                advanceQuestionInternal(expectedQuestionIndex = expectedQuestionIndex)
             }
         }
     }
 
     fun nextQuestion() {
-        autoAdvanceJob?.cancel()
-        ttsManager.stop()
+        advanceQuestionInternal(expectedQuestionIndex = null)
+    }
+
+    private fun advanceQuestionInternal(expectedQuestionIndex: Int?) {
+        if (expectedQuestionIndex == null) {
+            autoAdvanceJob?.cancel()
+        }
         val state = _uiState.value
         if (state.phase != QuizPhase.IN_PROGRESS) return
+        if (expectedQuestionIndex != null &&
+            (state.currentQuestionIndex != expectedQuestionIndex || state.selectedOptionIndex == null)
+        ) {
+            return
+        }
+        ttsManager.stop()
 
         if (state.isLastQuestion) {
             _uiState.update {

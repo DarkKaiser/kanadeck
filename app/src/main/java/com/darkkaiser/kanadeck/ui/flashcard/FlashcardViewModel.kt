@@ -174,6 +174,15 @@ class FlashcardViewModel @Inject constructor(
         }
     }
 
+    private fun computeReviewSignature(
+        items: List<KanaItemWithProgress>,
+        mode: ReviewFilterMode
+    ): Set<Int>? = when (mode) {
+        ReviewFilterMode.BOOKMARKED -> items.filter { it.progress.isBookmarked }.map { it.character.id }.toSet()
+        ReviewFilterMode.WEAK -> items.filter { it.progress.needsReview }.map { it.character.id }.toSet()
+        ReviewFilterMode.ALL -> null
+    }
+
     fun nextCard() {
         val state = _uiState.value
         if (state.deck.isEmpty()) return
@@ -193,9 +202,12 @@ class FlashcardViewModel @Inject constructor(
         } else {
             lastShuffleSnapshot = null
             val lastKey = state.currentCard?.key
+            val currentFilter = latestPreferences.studyFilter
+            appliedFilter = currentFilter
+            appliedReviewSignature = computeReviewSignature(latestAllItems, currentFilter.reviewFilterMode)
             val newDeck = deckGenerator.buildShuffledDeck(
                 allItems = latestAllItems,
-                filter = latestPreferences.studyFilter,
+                filter = currentFilter,
                 lastCardKey = lastKey
             )
             _uiState.update {
@@ -205,8 +217,10 @@ class FlashcardViewModel @Inject constructor(
                     isFlipped = false
                 )
             }
-            viewModelScope.launch {
-                _events.emit(FlashcardEvent.RoundCompleted)
+            if (newDeck.isNotEmpty()) {
+                viewModelScope.launch {
+                    _events.emit(FlashcardEvent.RoundCompleted)
+                }
             }
             if (state.autoPlayTts) {
                 newDeck.firstOrNull()?.let { ttsManager.speak(it.character.hiragana) }
@@ -233,9 +247,12 @@ class FlashcardViewModel @Inject constructor(
 
     fun shuffleDeck() {
         val state = _uiState.value
+        val currentFilter = latestPreferences.studyFilter
+        appliedFilter = currentFilter
+        appliedReviewSignature = computeReviewSignature(latestAllItems, currentFilter.reviewFilterMode)
         val newDeck = deckGenerator.buildShuffledDeck(
             allItems = latestAllItems,
-            filter = latestPreferences.studyFilter,
+            filter = currentFilter,
             lastCardKey = state.currentCard?.key
         )
         if (state.deck.isNotEmpty() && newDeck.isNotEmpty()) {
@@ -269,6 +286,9 @@ class FlashcardViewModel @Inject constructor(
         val snapshot = lastShuffleSnapshot ?: return
         lastShuffleSnapshot = null
         val state = _uiState.value
+        val currentFilter = latestPreferences.studyFilter
+        appliedFilter = currentFilter
+        appliedReviewSignature = computeReviewSignature(latestAllItems, currentFilter.reviewFilterMode)
         if (state.vibrateOnCardChange) {
             hapticFeedbackHelper.performCardTick()
         }

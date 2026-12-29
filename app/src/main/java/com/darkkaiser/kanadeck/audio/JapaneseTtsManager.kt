@@ -73,8 +73,18 @@ class JapaneseTtsManager @Inject constructor(
         }
     }
 
+    companion object {
+        @Volatile
+        private var pendingReinitOnResume: Boolean = false
+
+        fun markNeedsReinitializeOnResume() {
+            pendingReinitOnResume = true
+        }
+    }
+
     private fun handleInitResultLocked(engine: TextToSpeech, initStatus: Int) {
         if (initStatus != TextToSpeech.SUCCESS) {
+            releaseEngineLocked(engine)
             _status.value = TtsStatus.ERROR
             return
         }
@@ -83,6 +93,7 @@ class JapaneseTtsManager @Inject constructor(
             if (langResult == TextToSpeech.LANG_MISSING_DATA ||
                 langResult == TextToSpeech.LANG_NOT_SUPPORTED
             ) {
+                releaseEngineLocked(engine)
                 _status.value = TtsStatus.JAPANESE_NOT_SUPPORTED
             } else {
                 engine.setSpeechRate(speechRate)
@@ -107,7 +118,16 @@ class JapaneseTtsManager @Inject constructor(
                 _status.value = TtsStatus.READY
             }
         }.onFailure {
+            releaseEngineLocked(engine)
             _status.value = TtsStatus.ERROR
+        }
+    }
+
+    private fun releaseEngineLocked(engine: TextToSpeech) {
+        runCatching { engine.stop() }
+        runCatching { engine.shutdown() }
+        if (tts === engine) {
+            tts = null
         }
     }
 
@@ -115,14 +135,18 @@ class JapaneseTtsManager @Inject constructor(
      * 시스템 설정에서 일본어 음성 데이터를 설치하고 돌아온 경우 TTS 엔진을 다시 초기화합니다.
      */
     fun reinitializeIfNeeded() {
+        if (!pendingReinitOnResume) return
         val currentStatus = _status.value
-        if (currentStatus == TtsStatus.READY || currentStatus == TtsStatus.INITIALIZING) return
+        if (currentStatus == TtsStatus.READY || currentStatus == TtsStatus.INITIALIZING) {
+            pendingReinitOnResume = false
+            return
+        }
         synchronized(initLock) {
+            if (!pendingReinitOnResume) return
+            pendingReinitOnResume = false
             val recheck = _status.value
             if (recheck == TtsStatus.READY || recheck == TtsStatus.INITIALIZING) return
-            runCatching { tts?.stop() }
-            runCatching { tts?.shutdown() }
-            tts = null
+            tts?.let { releaseEngineLocked(it) }
             initializeLocked()
         }
     }

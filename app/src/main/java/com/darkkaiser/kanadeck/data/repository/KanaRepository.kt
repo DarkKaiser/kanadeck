@@ -35,12 +35,14 @@ class KanaRepository @Inject constructor(
     suspend fun recordQuizAnswer(
         characterId: Int,
         isCorrect: Boolean,
-        timestampMillis: Long = System.currentTimeMillis()
+        timestampMillis: Long = System.currentTimeMillis(),
+        clearWeakOnCorrect: Boolean = true
     ) {
         progressDao.recordQuizAnswerAtomic(
             characterId = characterId,
             isCorrect = isCorrect,
-            timestampMillis = timestampMillis
+            timestampMillis = timestampMillis,
+            clearWeakOnCorrect = clearWeakOnCorrect
         )
     }
 

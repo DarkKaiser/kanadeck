@@ -34,6 +34,11 @@ interface KanaProgressDao {
     suspend fun recordCorrect(characterId: Int, timestampMillis: Long)
 
     @Query(
+        "UPDATE kana_progress SET correctCount = correctCount + 1, lastStudiedAt = :timestampMillis WHERE characterId = :characterId"
+    )
+    suspend fun recordCorrectKeepWeak(characterId: Int, timestampMillis: Long)
+
+    @Query(
         "UPDATE kana_progress SET wrongCount = wrongCount + 1, needsReview = 1, lastStudiedAt = :timestampMillis WHERE characterId = :characterId"
     )
     suspend fun recordWrong(characterId: Int, timestampMillis: Long)
@@ -54,11 +59,16 @@ interface KanaProgressDao {
     suspend fun recordQuizAnswerAtomic(
         characterId: Int,
         isCorrect: Boolean,
-        timestampMillis: Long
+        timestampMillis: Long,
+        clearWeakOnCorrect: Boolean = true
     ) {
         insertIfAbsent(KanaProgressEntity(characterId = characterId))
         if (isCorrect) {
-            recordCorrect(characterId, timestampMillis)
+            if (clearWeakOnCorrect) {
+                recordCorrect(characterId, timestampMillis)
+            } else {
+                recordCorrectKeepWeak(characterId, timestampMillis)
+            }
         } else {
             recordWrong(characterId, timestampMillis)
         }

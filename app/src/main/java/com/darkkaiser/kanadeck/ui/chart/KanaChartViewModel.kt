@@ -46,9 +46,25 @@ data class KanaChartUiState(
     val studiedCount: Int = 0,
     val totalAttempts: Int = 0,
     val overallAccuracyPercent: Int = 0,
+    val filteredOrderedIds: List<Int> = emptyList(),
     val selectedItem: KanaItemWithProgress? = null,
     val canSelectPrevious: Boolean = false,
     val canSelectNext: Boolean = false
+)
+
+private data class ChartDataSnapshot(
+    val displayMode: ChartDisplayMode,
+    val fontStyle: KanaFontStyle,
+    val allItems: List<KanaItemWithProgress>,
+    val seionByRow: Map<String, List<KanaItemWithProgress>>,
+    val dakuonByRow: Map<String, List<KanaItemWithProgress>>,
+    val yoonByRow: Map<String, List<KanaItemWithProgress>>,
+    val bookmarkedCount: Int,
+    val weakCount: Int,
+    val totalCount: Int,
+    val studiedCount: Int,
+    val totalAttempts: Int,
+    val overallAccuracyPercent: Int
 )
 
 @HiltViewModel
@@ -77,23 +93,16 @@ class KanaChartViewModel @Inject constructor(
         .map { it?.toList().orEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    private var latestFilteredOrderedIds: List<Int> = emptyList()
-
     private val _events = MutableSharedFlow<KanaChartEvent>(
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
     val events: SharedFlow<KanaChartEvent> = _events.asSharedFlow()
 
-    val uiState: StateFlow<KanaChartUiState> = combine(
+    private val chartDataFlow = combine(
         kanaRepository.observeAllKanaWithProgress(),
-        preferencesRepository.userPreferences,
-        statusFilter,
-        combine(searchQuery, selectedCharacterId, detailNavigationIds) { query, detailId, navIds ->
-            Triple(query, detailId, navIds)
-        }
-    ) { allItems, prefs, filter, (query, detailId, navIds) ->
-        val mode = prefs.chartDisplayMode
+        preferencesRepository.userPreferences
+    ) { allItems, prefs ->
         val seion = allItems
             .filter { it.character.category == KanaCategory.SEION }
             .groupBy { it.character.chartRowKey }
@@ -111,6 +120,30 @@ class KanaChartViewModel @Inject constructor(
         val studiedCount = allItems.count { it.progress.totalAttempts > 0 }
         val overallAccuracyPercent = if (totalAttempts == 0) 0 else ((totalCorrect * 100f) / totalAttempts).toInt()
 
+        ChartDataSnapshot(
+            displayMode = prefs.chartDisplayMode,
+            fontStyle = prefs.fontStyle,
+            allItems = allItems,
+            seionByRow = seion,
+            dakuonByRow = dakuon,
+            yoonByRow = yoon,
+            bookmarkedCount = bookmarkedCount,
+            weakCount = weakCount,
+            totalCount = allItems.size,
+            studiedCount = studiedCount,
+            totalAttempts = totalAttempts,
+            overallAccuracyPercent = overallAccuracyPercent
+        )
+    }
+
+    val uiState: StateFlow<KanaChartUiState> = combine(
+        chartDataFlow,
+        statusFilter,
+        combine(searchQuery, selectedCharacterId, detailNavigationIds) { query, detailId, navIds ->
+            Triple(query, detailId, navIds)
+        }
+    ) { snapshot, filter, (query, detailId, navIds) ->
+        val allItems = snapshot.allItems
         val trimmedQuery = query.trim().lowercase()
         val searchResults = if (trimmedQuery.isEmpty()) {
             emptyList()
@@ -131,7 +164,6 @@ class KanaChartViewModel @Inject constructor(
             else -> allItems
         }
         val poolIds = navigationPool.map { it.character.id }
-        latestFilteredOrderedIds = poolIds
 
         val activeNavIds = if (navIds.isNotEmpty()) navIds else poolIds
         val currentItem = detailId?.let { id -> allItems.firstOrNull { it.character.id == id } }
@@ -140,21 +172,22 @@ class KanaChartViewModel @Inject constructor(
         } ?: -1
 
         KanaChartUiState(
-            displayMode = mode,
+            displayMode = snapshot.displayMode,
             statusFilter = filter,
             searchQuery = query,
-            fontStyle = prefs.fontStyle,
+            fontStyle = snapshot.fontStyle,
             allItems = allItems,
-            seionByRow = seion,
-            dakuonByRow = dakuon,
-            yoonByRow = yoon,
+            seionByRow = snapshot.seionByRow,
+            dakuonByRow = snapshot.dakuonByRow,
+            yoonByRow = snapshot.yoonByRow,
             searchResults = searchResults,
-            bookmarkedCount = bookmarkedCount,
-            weakCount = weakCount,
-            totalCount = allItems.size,
-            studiedCount = studiedCount,
-            totalAttempts = totalAttempts,
-            overallAccuracyPercent = overallAccuracyPercent,
+            bookmarkedCount = snapshot.bookmarkedCount,
+            weakCount = snapshot.weakCount,
+            totalCount = snapshot.totalCount,
+            studiedCount = snapshot.studiedCount,
+            totalAttempts = snapshot.totalAttempts,
+            overallAccuracyPercent = snapshot.overallAccuracyPercent,
+            filteredOrderedIds = poolIds,
             selectedItem = currentItem,
             canSelectPrevious = currentIdx > 0,
             canSelectNext = currentIdx in 0 until activeNavIds.lastIndex
@@ -180,7 +213,7 @@ class KanaChartViewModel @Inject constructor(
     }
 
     fun onCellClicked(item: KanaItemWithProgress) {
-        savedStateHandle[KEY_DETAIL_NAV_IDS] = latestFilteredOrderedIds.toIntArray()
+        savedStateHandle[KEY_DETAIL_NAV_IDS] = uiState.value.filteredOrderedIds.toIntArray()
         savedStateHandle[KEY_SELECTED_CHARACTER_ID] = item.character.id
         if (!ttsManager.speak(item.character.hiragana)) {
             viewModelScope.launch { _events.emit(KanaChartEvent.TtsUnavailable) }
@@ -189,7 +222,7 @@ class KanaChartViewModel @Inject constructor(
 
     fun selectAdjacentItem(delta: Int) {
         val currentId = selectedCharacterId.value ?: return
-        val navIds = detailNavigationIds.value.ifEmpty { latestFilteredOrderedIds }
+        val navIds = detailNavigationIds.value.ifEmpty { uiState.value.filteredOrderedIds }
         if (navIds.isEmpty()) return
         val currentIdx = navIds.indexOf(currentId)
         if (currentIdx == -1) return
