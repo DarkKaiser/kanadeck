@@ -74,6 +74,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -86,6 +87,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -129,6 +131,7 @@ fun KanaChartScreen(
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
     var previousStatusFilter by rememberSaveable { mutableStateOf(uiState.statusFilter) }
+    var stickyHeaderHeightPx by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(uiState.statusFilter) {
         if (previousStatusFilter != uiState.statusFilter) {
@@ -158,14 +161,17 @@ fun KanaChartScreen(
     val activeSectionIndex by remember(dakuonHeaderIndex, yoonHeaderIndex) {
         derivedStateOf {
             val layoutInfo = listState.layoutInfo
+            val headerOffset = stickyHeaderHeightPx
             val yoonVisible = layoutInfo.visibleItemsInfo.any {
                 it.index == yoonHeaderIndex && it.offset <= layoutInfo.viewportEndOffset / 2
             }
-            val firstVisible = listState.firstVisibleItemIndex
+            val firstContentIndex = layoutInfo.visibleItemsInfo
+                .firstOrNull { it.offset + it.size > headerOffset }
+                ?.index ?: listState.firstVisibleItemIndex
             when {
                 !listState.canScrollForward && listState.firstVisibleItemIndex > 0 -> 2
-                yoonVisible || firstVisible >= yoonHeaderIndex -> 2
-                firstVisible >= dakuonHeaderIndex -> 1
+                yoonVisible || firstContentIndex >= yoonHeaderIndex -> 2
+                firstContentIndex >= dakuonHeaderIndex -> 1
                 else -> 0
             }
         }
@@ -311,11 +317,14 @@ fun KanaChartScreen(
             }
         }
 
-        val sectionJumpBar: @Composable () -> Unit = {
+        val sectionJumpBar: @Composable (isSticky: Boolean) -> Unit = { isSticky ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.background)
+                    .onSizeChanged { size ->
+                        stickyHeaderHeightPx = if (isSticky) size.height else 0
+                    }
                     .padding(horizontal = 4.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -328,7 +337,14 @@ fun KanaChartScreen(
                 sections.forEach { (idx, labelRes, targetIndex) ->
                     FilterChip(
                         selected = activeSectionIndex == idx,
-                        onClick = { coroutineScope.launch { listState.animateScrollToItem(targetIndex) } },
+                        onClick = {
+                            coroutineScope.launch {
+                                listState.animateScrollToItem(
+                                    index = targetIndex,
+                                    scrollOffset = if (isSticky) -stickyHeaderHeightPx else 0
+                                )
+                            }
+                        },
                         label = {
                             Text(
                                 text = stringResource(labelRes),
@@ -503,11 +519,11 @@ fun KanaChartScreen(
                             if (!isFiltered) {
                                 if (isLandscape) {
                                     item(key = "section_jump_bar") {
-                                        sectionJumpBar()
+                                        sectionJumpBar(false)
                                     }
                                 } else {
                                     stickyHeader(key = "section_jump_bar") {
-                                        sectionJumpBar()
+                                        sectionJumpBar(true)
                                     }
                                 }
                             }
