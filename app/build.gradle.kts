@@ -1,9 +1,49 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
 }
+
+fun loadPropertiesIfExists(file: File): Properties = Properties().apply {
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+
+val localProps = loadPropertiesIfExists(rootProject.file("local.properties"))
+val secretProps = loadPropertiesIfExists(rootProject.file("secrets/android/local.secrets.properties"))
+
+fun localPropOrSecretOrEnv(key: String): String {
+    return listOf(
+        localProps.getProperty(key),
+        secretProps.getProperty(key),
+        System.getenv(key),
+    ).firstOrNull { !it.isNullOrBlank() }?.trim().orEmpty()
+}
+
+val releaseStoreFilePath = localPropOrSecretOrEnv("RELEASE_STORE_FILE")
+val releaseStoreFile = releaseStoreFilePath
+    .takeIf { it.isNotBlank() }
+    ?.let { path ->
+        val direct = File(path)
+        when {
+            direct.isAbsolute -> direct
+            rootProject.file("secrets/android/$path").exists() -> rootProject.file("secrets/android/$path")
+            else -> rootProject.file(path)
+        }
+    }
+val releaseStorePassword = localPropOrSecretOrEnv("RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = localPropOrSecretOrEnv("RELEASE_KEY_ALIAS")
+val releaseKeyPassword = localPropOrSecretOrEnv("RELEASE_KEY_PASSWORD")
+val hasReleaseSigning = releaseStoreFile != null &&
+    releaseStoreFile.exists() &&
+    releaseStorePassword.isNotBlank() &&
+    releaseKeyAlias.isNotBlank() &&
+    releaseKeyPassword.isNotBlank()
 
 val appVersionCode = 1
 val appVersionName = "1.0.0"
@@ -26,8 +66,22 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

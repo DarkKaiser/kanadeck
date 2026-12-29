@@ -29,6 +29,7 @@ trigger: always_on
   - `ui/`: `theme/`, `common/`, `navigation/`, `flashcard/`, `quiz/`, `chart/`, `settings/`
 - `app/src/main/res/`: 영어 기본(`values/strings.xml`), 한국어(`values-ko/strings.xml`), Adaptive Icon(`mipmap-anydpi/`, `drawable/ic_launcher_*.xml`)
 - `app/src/test/java/com/darkkaiser/kanadeck/`: 카탈로그·덱·퀴즈 단위 테스트
+- `secrets/`: Private Git 서브모듈 (`DarkKaiser/kanadeck-secrets`, 안드로이드 릴리스 서명 키스토어 및 `android/local.secrets.properties` 관리)
 - `local.properties`: 로컬 Android SDK 경로 정의 (`.gitignore` 제외 대상, 커밋 금지)
 
 ## 빌드·테스트·린트 명령어

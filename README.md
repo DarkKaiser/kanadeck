@@ -35,7 +35,14 @@
 ## 빌드 및 테스트
 
 - **사전 요구사항**: JDK 17+ (Gradle 9.6.0 실행용), Android SDK (API 35)
+- **저장소 클론 (서브모듈 포함)**:
+  ```powershell
+  git clone --recursive https://github.com/DarkKaiser/kanadeck.git
+  # 이미 클론한 경우 서브모듈 초기화
+  git submodule update --init --recursive
+  ```
 - **초기 설정**: Android Studio로 프로젝트를 열거나 루트에 `local.properties` 파일(`sdk.dir=<Android SDK 경로>`) 또는 `ANDROID_HOME` 환경변수를 설정합니다.
+- **Release 서명 설정 (선택)**: `secrets/android/local.secrets.properties`(Private 서브모듈 `kanadeck-secrets`) 또는 루트 `local.properties`, 환경변수에 `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`를 설정하면 `assembleRelease` 시 자동 서명됩니다. (로드 우선순위: `local.properties` → `secrets/android/local.secrets.properties` → 환경변수)
 
 ```powershell
 # 단위 테스트
