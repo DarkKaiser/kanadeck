@@ -42,6 +42,9 @@
     <string name="action_previous">이전</string>
     <string name="action_shuffle">셔플</string>
     <string name="action_next">다음</string>
+    <string name="action_reshuffle_round">다시 섞기</string>
+    <string name="flashcard_quick_reading">발음 표시</string>
+    <string name="flashcard_quick_auto_tts">자동 재생</string>
     <string name="cd_speak">발음 듣기</string>
     <string name="cd_bookmark">즐겨찾기 전환</string>
     <string name="badge_weak">복습 필요</string>
@@ -81,6 +84,7 @@
     <string name="quiz_auto_next_desc">정답을 선택하면 잠시 후 자동으로 다음 문제로 이동합니다</string>
     <string name="quiz_select_answer_hint">보기 중 정답을 선택해 주세요</string>
     <string name="quiz_start_button">퀴즈 시작</string>
+    <string name="quiz_start_button_count">퀴즈 시작 (%1$d문제)</string>
     <string name="quiz_empty_pool">선택한 출제 범위에 해당하는 글자가 없습니다.</string>
     <string name="quiz_listening_tts_initializing">일본어 음성 엔진을 준비하고 있습니다…</string>
     <string name="quiz_listening_tts_warning">기기에 일본어 TTS 음성 데이터가 없어 듣기 퀴즈를 실행할 수 없습니다. 기기 설정에서 일본어 음성을 설치해 주세요.</string>
@@ -111,6 +115,11 @@
     <string name="chart_legend_weak">복습 필요</string>
     <string name="chart_legend_bookmarked">즐겨찾기</string>
     <string name="chart_filter_all">전체</string>
+    <string name="chart_filter_bookmarked_count">즐겨찾기 (%1$d)</string>
+    <string name="chart_filter_weak_count">취약 글자 (%1$d)</string>
+    <string name="chart_empty_bookmarked">즐겨찾기한 글자가 없습니다.</string>
+    <string name="chart_empty_weak">취약 글자가 없습니다.</string>
+    <string name="chart_show_all">전체 보기</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">환경설정</string>
@@ -124,6 +133,7 @@
     <string name="settings_font_style">일본어 글꼴 스타일</string>
     <string name="settings_font_serif">명조 (Serif)</string>
     <string name="settings_font_sans">고딕 (Sans-serif)</string>
+    <string name="settings_font_preview_label">미리보기</string>
     <string name="settings_section_appearance">화면 테마</string>
     <string name="settings_theme_mode">테마 모드</string>
     <string name="settings_theme_system">시스템 설정</string>

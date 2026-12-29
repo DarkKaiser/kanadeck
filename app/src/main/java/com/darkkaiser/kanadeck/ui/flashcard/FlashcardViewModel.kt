@@ -55,6 +55,9 @@ data class FlashcardUiState(
 
     val canGoPrevious: Boolean
         get() = deck.isNotEmpty() && currentIndex > 0
+
+    val isLastCard: Boolean
+        get() = deck.isNotEmpty() && currentIndex == deck.lastIndex
 }
 
 @HiltViewModel
@@ -249,17 +252,41 @@ class FlashcardViewModel @Inject constructor(
     }
 
     fun toggleCurrentBookmark() {
-        val card = _uiState.value.currentCard ?: return
+        val state = _uiState.value
+        val card = state.currentCard ?: return
+        if (state.vibrateOnCardChange) {
+            hapticFeedbackHelper.performCardTick()
+        }
         viewModelScope.launch {
             kanaRepository.toggleBookmark(card.character.id)
         }
     }
 
     fun toggleCurrentWeakFlag() {
-        val card = _uiState.value.currentCard ?: return
+        val state = _uiState.value
+        val card = state.currentCard ?: return
+        if (state.vibrateOnCardChange) {
+            hapticFeedbackHelper.performCardTick()
+        }
         viewModelScope.launch {
             kanaRepository.toggleWeakFlag(card.character.id)
         }
+    }
+
+    fun setAlwaysShowReading(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setAlwaysShowReading(enabled)
+        }
+    }
+
+    fun setAutoPlayTts(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setAutoPlayTts(enabled)
+        }
+    }
+
+    fun stopTts() {
+        ttsManager.stop()
     }
 
     fun countCardsForFilter(filter: StudyFilter): Int {

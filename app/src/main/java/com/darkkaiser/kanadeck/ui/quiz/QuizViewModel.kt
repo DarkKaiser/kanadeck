@@ -80,6 +80,13 @@ data class QuizUiState(
     val selectedPoolQuestionCount: Int
         get() = selectedPoolCount * scriptMultiplier
 
+    val effectiveQuestionCount: Int
+        get() {
+            val pool = selectedPoolQuestionCount
+            val desired = selectedQuestionCount
+            return if (desired != null && desired > 0) pool.coerceAtMost(desired) else pool
+        }
+
     val canStartQuiz: Boolean
         get() = selectedPoolCount > 0 &&
             (selectedQuizType != QuizType.LISTENING_TO_KANA || ttsStatus == TtsStatus.READY)
@@ -299,6 +306,10 @@ class QuizViewModel @Inject constructor(
         val missedIds = _uiState.value.missedCharacters.map { it.id }.toSet()
         if (missedIds.isEmpty()) return
         startQuiz(customCharacterIds = missedIds)
+    }
+
+    fun stopTts() {
+        ttsManager.stop()
     }
 
     fun resetToSetup() {

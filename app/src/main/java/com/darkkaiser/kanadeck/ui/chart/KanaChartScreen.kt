@@ -21,9 +21,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.rounded.Flag
@@ -35,6 +39,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -44,11 +49,15 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -75,6 +84,7 @@ import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.ui.common.isKoreanLocale
 import com.darkkaiser.kanadeck.ui.common.localizedChipLabel
 import com.darkkaiser.kanadeck.ui.common.localizedName
+import com.darkkaiser.kanadeck.ui.common.openTtsSettings
 import com.darkkaiser.kanadeck.ui.theme.BookmarkGold
 import com.darkkaiser.kanadeck.ui.theme.toFontFamily
 import kotlinx.coroutines.launch
@@ -94,10 +104,22 @@ fun KanaChartScreen(
     val dakuonHeaderIndex = 1 + KanaCatalog.seionChartRowsOrder.size
     val yoonHeaderIndex = dakuonHeaderIndex + 1 + KanaCatalog.dakuonChartRowsOrder.size
 
+    DisposableEffect(Unit) {
+        onDispose {
+            viewModel.stopTts()
+        }
+    }
+
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             if (event is KanaChartEvent.TtsUnavailable) {
-                snackbarHostState.showSnackbar(context.getString(R.string.tts_unavailable_snackbar))
+                val result = snackbarHostState.showSnackbar(
+                    message = context.getString(R.string.tts_unavailable_snackbar),
+                    actionLabel = context.getString(R.string.quiz_open_tts_settings)
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    openTtsSettings(context)
+                }
             }
         }
     }
@@ -111,6 +133,46 @@ fun KanaChartScreen(
                         text = stringResource(R.string.chart_title),
                         style = MaterialTheme.typography.titleLarge
                     )
+                },
+                actions = {
+                    Row(
+                        modifier = Modifier.padding(end = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.secondary)
+                            )
+                            Text(
+                                text = stringResource(R.string.chart_legend_weak),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Star,
+                                contentDescription = null,
+                                tint = BookmarkGold,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.chart_legend_bookmarked),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
@@ -172,71 +234,82 @@ fun KanaChartScreen(
                 }
             }
 
-            // Status filter + legend row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            // Status filter row (horizontally scrollable for large fonts / narrow screens)
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(bottom = 4.dp)
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item {
                     FilterChip(
                         selected = uiState.statusFilter == ReviewFilterMode.ALL,
                         onClick = { viewModel.selectStatusFilter(ReviewFilterMode.ALL) },
                         label = { Text(stringResource(R.string.chart_filter_all)) }
                     )
+                }
+                item {
                     FilterChip(
                         selected = uiState.statusFilter == ReviewFilterMode.BOOKMARKED,
                         onClick = { viewModel.selectStatusFilter(ReviewFilterMode.BOOKMARKED) },
-                        label = { Text(stringResource(R.string.review_bookmarked)) }
+                        label = {
+                            Text(
+                                stringResource(
+                                    R.string.chart_filter_bookmarked_count,
+                                    uiState.bookmarkedCount
+                                )
+                            )
+                        }
                     )
+                }
+                item {
                     FilterChip(
                         selected = uiState.statusFilter == ReviewFilterMode.WEAK,
                         onClick = { viewModel.selectStatusFilter(ReviewFilterMode.WEAK) },
-                        label = { Text(stringResource(R.string.review_weak)) }
+                        label = {
+                            Text(
+                                stringResource(
+                                    R.string.chart_filter_weak_count,
+                                    uiState.weakCount
+                                )
+                            )
+                        }
                     )
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            val isEmptyFilter = (uiState.statusFilter == ReviewFilterMode.BOOKMARKED && uiState.bookmarkedCount == 0) ||
+                (uiState.statusFilter == ReviewFilterMode.WEAK && uiState.weakCount == 0)
+            if (isEmptyFilter) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
                 ) {
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.secondary)
-                    )
-                    Text(
-                        text = stringResource(R.string.chart_legend_weak),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Star,
-                        contentDescription = null,
-                        tint = BookmarkGold,
-                        modifier = Modifier.size(13.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.chart_legend_bookmarked),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (uiState.statusFilter == ReviewFilterMode.BOOKMARKED) {
+                                    R.string.chart_empty_bookmarked
+                                } else {
+                                    R.string.chart_empty_weak
+                                }
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { viewModel.selectStatusFilter(ReviewFilterMode.ALL) }) {
+                            Text(stringResource(R.string.chart_show_all))
+                        }
+                    }
                 }
             }
 
@@ -329,6 +402,10 @@ fun KanaChartScreen(
         KanaDetailBottomSheet(
             item = selectedItem,
             fontStyle = uiState.fontStyle,
+            canSelectPrevious = uiState.canSelectPrevious,
+            canSelectNext = uiState.canSelectNext,
+            onPrevious = { viewModel.selectAdjacentItem(-1) },
+            onNext = { viewModel.selectAdjacentItem(1) },
             onSpeak = { viewModel.speak(selectedItem) },
             onToggleBookmark = { viewModel.toggleBookmark(selectedItem.character.id) },
             onToggleWeak = { viewModel.toggleWeakFlag(selectedItem.character.id) },
@@ -469,11 +546,16 @@ private fun KanaGridRow(
 private fun KanaDetailBottomSheet(
     item: KanaItemWithProgress,
     fontStyle: KanaFontStyle,
+    canSelectPrevious: Boolean,
+    canSelectNext: Boolean,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
     onSpeak: () -> Unit,
     onToggleBookmark: () -> Unit,
     onToggleWeak: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val isKorean = isKoreanLocale()
     val kanaFont = fontStyle.toFontFamily()
     val character = item.character
@@ -482,22 +564,50 @@ private fun KanaDetailBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                text = "${character.category.localizedName()} · ${character.row.localizedChipLabel()}",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = onPrevious,
+                    enabled = canSelectPrevious
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                        contentDescription = stringResource(R.string.action_previous)
+                    )
+                }
+                Text(
+                    text = "${character.category.localizedName()} · ${character.row.localizedChipLabel()}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                IconButton(
+                    onClick = onNext,
+                    enabled = canSelectNext
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = stringResource(R.string.action_next)
+                    )
+                }
+            }
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(36.dp),

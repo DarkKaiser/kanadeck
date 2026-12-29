@@ -18,13 +18,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -32,11 +36,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -55,6 +61,7 @@ import com.darkkaiser.kanadeck.R
 import com.darkkaiser.kanadeck.data.model.KanaProgress
 import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.data.model.StudyFilter
+import com.darkkaiser.kanadeck.ui.common.openTtsSettings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,14 +73,31 @@ fun FlashcardScreen(
     val context = LocalContext.current
     var showFilterSheet by remember { mutableStateOf(false) }
 
+    DisposableEffect(Unit) {
+        onDispose {
+            viewModel.stopTts()
+        }
+    }
+
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
-            val message = when (event) {
-                FlashcardEvent.RoundCompleted -> context.getString(R.string.round_completed_snackbar)
-                FlashcardEvent.DeckShuffled -> context.getString(R.string.action_shuffled_snackbar)
-                FlashcardEvent.TtsUnavailable -> context.getString(R.string.tts_unavailable_snackbar)
+            when (event) {
+                FlashcardEvent.RoundCompleted -> {
+                    snackbarHostState.showSnackbar(context.getString(R.string.round_completed_snackbar))
+                }
+                FlashcardEvent.DeckShuffled -> {
+                    snackbarHostState.showSnackbar(context.getString(R.string.action_shuffled_snackbar))
+                }
+                FlashcardEvent.TtsUnavailable -> {
+                    val result = snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.tts_unavailable_snackbar),
+                        actionLabel = context.getString(R.string.quiz_open_tts_settings)
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        openTtsSettings(context)
+                    }
+                }
             }
-            snackbarHostState.showSnackbar(message)
         }
     }
 
@@ -119,7 +143,11 @@ fun FlashcardScreen(
         ) {
             FilterSummaryRow(
                 filter = uiState.studyFilter,
-                onOpenFilter = { showFilterSheet = true }
+                alwaysShowReading = uiState.alwaysShowReading,
+                autoPlayTts = uiState.autoPlayTts,
+                onOpenFilter = { showFilterSheet = true },
+                onToggleReading = { viewModel.setAlwaysShowReading(!uiState.alwaysShowReading) },
+                onToggleAutoTts = { viewModel.setAutoPlayTts(!uiState.autoPlayTts) }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -219,10 +247,18 @@ fun FlashcardScreen(
                             .height(54.dp),
                         shape = RoundedCornerShape(16.dp)
                     ) {
-                        Text(text = stringResource(R.string.action_next))
+                        Text(
+                            text = stringResource(
+                                if (uiState.isLastCard) R.string.action_reshuffle_round else R.string.action_next
+                            )
+                        )
                         Spacer(modifier = Modifier.width(6.dp))
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            imageVector = if (uiState.isLastCard) {
+                                Icons.Rounded.Refresh
+                            } else {
+                                Icons.AutoMirrored.Rounded.ArrowForward
+                            },
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
@@ -247,7 +283,11 @@ fun FlashcardScreen(
 @Composable
 private fun FilterSummaryRow(
     filter: StudyFilter,
-    onOpenFilter: () -> Unit
+    alwaysShowReading: Boolean,
+    autoPlayTts: Boolean,
+    onOpenFilter: () -> Unit,
+    onToggleReading: () -> Unit,
+    onToggleAutoTts: () -> Unit
 ) {
     val tags = buildList {
         if (filter.includeHiragana && filter.includeKatakana) {
@@ -272,7 +312,48 @@ private fun FilterSummaryRow(
         }
     }
 
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        item {
+            FilterChip(
+                selected = alwaysShowReading,
+                onClick = onToggleReading,
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Visibility,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                },
+                label = {
+                    Text(
+                        text = stringResource(R.string.flashcard_quick_reading),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            )
+        }
+        item {
+            FilterChip(
+                selected = autoPlayTts,
+                onClick = onToggleAutoTts,
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                },
+                label = {
+                    Text(
+                        text = stringResource(R.string.flashcard_quick_auto_tts),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            )
+        }
         items(tags.size) { idx ->
             AssistChip(
                 onClick = onOpenFilter,

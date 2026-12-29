@@ -42,6 +42,9 @@
     <string name="action_previous">Previous</string>
     <string name="action_shuffle">Shuffle</string>
     <string name="action_next">Next</string>
+    <string name="action_reshuffle_round">Reshuffle</string>
+    <string name="flashcard_quick_reading">Reading</string>
+    <string name="flashcard_quick_auto_tts">Auto-play</string>
     <string name="cd_speak">Listen pronunciation</string>
     <string name="cd_bookmark">Toggle bookmark</string>
     <string name="badge_weak">Needs Review</string>
@@ -81,6 +84,7 @@
     <string name="quiz_auto_next_desc">Automatically move to the next question after a correct answer</string>
     <string name="quiz_select_answer_hint">Select an answer above</string>
     <string name="quiz_start_button">Start Quiz</string>
+    <string name="quiz_start_button_count">Start Quiz (%1$d)</string>
     <string name="quiz_empty_pool">No characters available in the selected pool.</string>
     <string name="quiz_listening_tts_initializing">Initializing Japanese speech engine…</string>
     <string name="quiz_listening_tts_warning">Japanese TTS is not available on this device. Install Japanese speech data in system settings to use Listening mode.</string>
@@ -111,6 +115,11 @@
     <string name="chart_legend_weak">Weak</string>
     <string name="chart_legend_bookmarked">Bookmarked</string>
     <string name="chart_filter_all">All</string>
+    <string name="chart_filter_bookmarked_count">Bookmarked (%1$d)</string>
+    <string name="chart_filter_weak_count">Weak (%1$d)</string>
+    <string name="chart_empty_bookmarked">No bookmarked characters yet.</string>
+    <string name="chart_empty_weak">No weak characters yet.</string>
+    <string name="chart_show_all">Show All</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
@@ -124,6 +133,7 @@
     <string name="settings_font_style">Japanese font style</string>
     <string name="settings_font_serif">Serif (Mincho)</string>
     <string name="settings_font_sans">Sans-serif (Gothic)</string>
+    <string name="settings_font_preview_label">Preview</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_theme_mode">Theme</string>
     <string name="settings_theme_system">System</string>

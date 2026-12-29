@@ -13,6 +13,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.darkkaiser.kanadeck.audio.JapaneseTtsManager
 import com.darkkaiser.kanadeck.data.local.prefs.UserPreferencesRepository
 import com.darkkaiser.kanadeck.data.model.ThemeMode
 import com.darkkaiser.kanadeck.ui.navigation.KanaDeckApp
@@ -40,6 +41,14 @@ class MainViewModel @Inject constructor(
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var ttsManager: JapaneseTtsManager
+
+    override fun onResume() {
+        super.onResume()
+        ttsManager.reinitializeIfNeeded()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

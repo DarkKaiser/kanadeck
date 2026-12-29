@@ -26,36 +26,57 @@ class JapaneseTtsManager @Inject constructor(
 
     @Volatile
     private var tts: TextToSpeech? = null
+    private val initLock = Any()
 
     init {
         initialize()
     }
 
     private fun initialize() {
-        runCatching {
-            tts = TextToSpeech(context) { initStatus ->
-                if (initStatus == TextToSpeech.SUCCESS) {
-                    val engine = tts
-                    if (engine == null) {
-                        _status.value = TtsStatus.ERROR
-                        return@TextToSpeech
-                    }
-                    val langResult = engine.setLanguage(Locale.JAPANESE)
-                    if (langResult == TextToSpeech.LANG_MISSING_DATA ||
-                        langResult == TextToSpeech.LANG_NOT_SUPPORTED
-                    ) {
-                        _status.value = TtsStatus.JAPANESE_NOT_SUPPORTED
+        synchronized(initLock) {
+            _status.value = TtsStatus.INITIALIZING
+            runCatching {
+                val newEngine = TextToSpeech(context) { initStatus ->
+                    if (initStatus == TextToSpeech.SUCCESS) {
+                        val engine = tts
+                        if (engine == null) {
+                            _status.value = TtsStatus.ERROR
+                            return@TextToSpeech
+                        }
+                        val langResult = engine.setLanguage(Locale.JAPANESE)
+                        if (langResult == TextToSpeech.LANG_MISSING_DATA ||
+                            langResult == TextToSpeech.LANG_NOT_SUPPORTED
+                        ) {
+                            _status.value = TtsStatus.JAPANESE_NOT_SUPPORTED
+                        } else {
+                            engine.setSpeechRate(0.92f)
+                            _status.value = TtsStatus.READY
+                        }
                     } else {
-                        engine.setSpeechRate(0.92f)
-                        _status.value = TtsStatus.READY
+                        _status.value = TtsStatus.ERROR
                     }
-                } else {
-                    _status.value = TtsStatus.ERROR
                 }
+                tts = newEngine
+            }.onFailure {
+                _status.value = TtsStatus.ERROR
             }
-        }.onFailure {
-            _status.value = TtsStatus.ERROR
         }
+    }
+
+    /**
+     * 시스템 설정에서 일본어 음성 데이터를 설치하고 돌아온 경우 TTS 엔진을 다시 초기화합니다.
+     */
+    fun reinitializeIfNeeded() {
+        val currentStatus = _status.value
+        if (currentStatus == TtsStatus.READY || currentStatus == TtsStatus.INITIALIZING) return
+        synchronized(initLock) {
+            val recheck = _status.value
+            if (recheck == TtsStatus.READY || recheck == TtsStatus.INITIALIZING) return
+            tts?.stop()
+            tts?.shutdown()
+            tts = null
+        }
+        initialize()
     }
 
     fun speak(text: String): Boolean {
