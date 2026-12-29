@@ -167,6 +167,7 @@
     <string name="settings_tts_rate_normal">보통</string>
     <string name="settings_tts_rate_fast">빠르게</string>
     <string name="settings_tts_test">음성 테스트</string>
+    <string name="settings_tts_retry">다시 확인</string>
     <string name="settings_tts_status_ready">일본어 음성 사용 가능</string>
     <string name="settings_tts_status_initializing">음성 엔진 준비 중…</string>
     <string name="settings_tts_status_unavailable">일본어 음성 미지원</string>

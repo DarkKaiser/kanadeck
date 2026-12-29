@@ -229,11 +229,22 @@ fun SettingsScreen(
                                 )
                             }
                         } else if (ttsStatus != TtsStatus.INITIALIZING) {
-                            TextButton(onClick = { openTtsSettings(context) }) {
-                                Text(
-                                    text = stringResource(R.string.quiz_open_tts_settings),
-                                    maxLines = 1
-                                )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                TextButton(onClick = viewModel::reinitializeTts) {
+                                    Text(
+                                        text = stringResource(R.string.settings_tts_retry),
+                                        maxLines = 1
+                                    )
+                                }
+                                TextButton(onClick = { openTtsSettings(context) }) {
+                                    Text(
+                                        text = stringResource(R.string.quiz_open_tts_settings),
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }

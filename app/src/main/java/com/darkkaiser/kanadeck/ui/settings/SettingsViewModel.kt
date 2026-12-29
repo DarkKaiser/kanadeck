@@ -80,6 +80,10 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun reinitializeTts() {
+        ttsManager.forceReinitialize()
+    }
+
     fun stopTts() {
         ttsManager.stop()
     }

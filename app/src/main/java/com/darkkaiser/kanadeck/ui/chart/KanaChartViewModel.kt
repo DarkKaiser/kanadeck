@@ -13,6 +13,7 @@ import com.darkkaiser.kanadeck.data.model.QuizSource
 import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.data.repository.KanaRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -28,7 +29,16 @@ import javax.inject.Inject
 
 sealed interface KanaChartEvent {
     data object TtsUnavailable : KanaChartEvent
+    data object NavigateToFlashcard : KanaChartEvent
+    data object NavigateToQuiz : KanaChartEvent
 }
+
+data class KanaDetailUiState(
+    val item: KanaItemWithProgress,
+    val fontStyle: KanaFontStyle,
+    val canSelectPrevious: Boolean,
+    val canSelectNext: Boolean
+)
 
 data class KanaChartUiState(
     val displayMode: ChartDisplayMode = ChartDisplayMode.HIRAGANA,
@@ -46,10 +56,7 @@ data class KanaChartUiState(
     val studiedCount: Int = 0,
     val totalAttempts: Int = 0,
     val overallAccuracyPercent: Int = 0,
-    val filteredOrderedIds: List<Int> = emptyList(),
-    val selectedItem: KanaItemWithProgress? = null,
-    val canSelectPrevious: Boolean = false,
-    val canSelectNext: Boolean = false
+    val filteredOrderedIds: List<Int> = emptyList()
 )
 
 private data class ChartDataSnapshot(
@@ -82,16 +89,28 @@ class KanaChartViewModel @Inject constructor(
         const val KEY_DETAIL_NAV_IDS = "chart_detail_nav_ids"
     }
 
+    private val initialStatusFilter: ReviewFilterMode = savedStateHandle
+        .get<String>(KEY_STATUS_FILTER)
+        ?.let { runCatching { ReviewFilterMode.valueOf(it) }.getOrNull() }
+        ?: ReviewFilterMode.ALL
+    private val initialSearchQuery: String = savedStateHandle.get<String>(KEY_SEARCH_QUERY).orEmpty()
+    private val initialDetailNavIds: List<Int> = savedStateHandle
+        .get<IntArray?>(KEY_DETAIL_NAV_IDS)
+        ?.toList()
+        .orEmpty()
+
     private val statusFilter: StateFlow<ReviewFilterMode> = savedStateHandle
-        .getStateFlow(KEY_STATUS_FILTER, ReviewFilterMode.ALL.name)
+        .getStateFlow(KEY_STATUS_FILTER, initialStatusFilter.name)
         .map { raw -> runCatching { ReviewFilterMode.valueOf(raw) }.getOrDefault(ReviewFilterMode.ALL) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, ReviewFilterMode.ALL)
-    private val searchQuery: StateFlow<String> = savedStateHandle.getStateFlow(KEY_SEARCH_QUERY, "")
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialStatusFilter)
+    private val searchQuery: StateFlow<String> = savedStateHandle.getStateFlow(KEY_SEARCH_QUERY, initialSearchQuery)
     private val selectedCharacterId: StateFlow<Int?> = savedStateHandle.getStateFlow(KEY_SELECTED_CHARACTER_ID, null)
     private val detailNavigationIds: StateFlow<List<Int>> = savedStateHandle
         .getStateFlow<IntArray?>(KEY_DETAIL_NAV_IDS, null)
         .map { it?.toList().orEmpty() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialDetailNavIds)
+
+    private var navigationJob: Job? = null
 
     private val _events = MutableSharedFlow<KanaChartEvent>(
         extraBufferCapacity = 1,
@@ -139,10 +158,8 @@ class KanaChartViewModel @Inject constructor(
     val uiState: StateFlow<KanaChartUiState> = combine(
         chartDataFlow,
         statusFilter,
-        combine(searchQuery, selectedCharacterId, detailNavigationIds) { query, detailId, navIds ->
-            Triple(query, detailId, navIds)
-        }
-    ) { snapshot, filter, (query, detailId, navIds) ->
+        searchQuery
+    ) { snapshot, filter, query ->
         val allItems = snapshot.allItems
         val trimmedQuery = query.trim().lowercase()
         val searchResults = if (trimmedQuery.isEmpty()) {
@@ -165,12 +182,6 @@ class KanaChartViewModel @Inject constructor(
         }
         val poolIds = navigationPool.map { it.character.id }
 
-        val activeNavIds = if (navIds.isNotEmpty()) navIds else poolIds
-        val currentItem = detailId?.let { id -> allItems.firstOrNull { it.character.id == id } }
-        val currentIdx = currentItem?.let { item ->
-            activeNavIds.indexOf(item.character.id)
-        } ?: -1
-
         KanaChartUiState(
             displayMode = snapshot.displayMode,
             statusFilter = filter,
@@ -187,15 +198,37 @@ class KanaChartViewModel @Inject constructor(
             studiedCount = snapshot.studiedCount,
             totalAttempts = snapshot.totalAttempts,
             overallAccuracyPercent = snapshot.overallAccuracyPercent,
-            filteredOrderedIds = poolIds,
-            selectedItem = currentItem,
+            filteredOrderedIds = poolIds
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = KanaChartUiState(
+            statusFilter = initialStatusFilter,
+            searchQuery = initialSearchQuery
+        )
+    )
+
+    val detailState: StateFlow<KanaDetailUiState?> = combine(
+        uiState,
+        selectedCharacterId,
+        detailNavigationIds
+    ) { chartState, detailId, navIds ->
+        val currentItem = detailId?.let { id ->
+            chartState.allItems.firstOrNull { it.character.id == id }
+        } ?: return@combine null
+        val activeNavIds = if (navIds.isNotEmpty()) navIds else chartState.filteredOrderedIds
+        val currentIdx = activeNavIds.indexOf(currentItem.character.id)
+        KanaDetailUiState(
+            item = currentItem,
+            fontStyle = chartState.fontStyle,
             canSelectPrevious = currentIdx > 0,
             canSelectNext = currentIdx in 0 until activeNavIds.lastIndex
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = KanaChartUiState()
+        initialValue = null
     )
 
     fun selectDisplayMode(mode: ChartDisplayMode) {
@@ -261,10 +294,11 @@ class KanaChartViewModel @Inject constructor(
         }
     }
 
-    fun prepareStudyForCurrentFilter(onReady: () -> Unit) {
+    fun prepareStudyForCurrentFilter() {
+        if (navigationJob?.isActive == true) return
         val mode = statusFilter.value
         val currentDisplayMode = uiState.value.displayMode
-        viewModelScope.launch {
+        navigationJob = viewModelScope.launch {
             val prefs = preferencesRepository.userPreferences.first()
             if (!prefs.studyFilter.hasAnyScript) {
                 preferencesRepository.updateStudyFilter(
@@ -277,19 +311,20 @@ class KanaChartViewModel @Inject constructor(
             } else {
                 preferencesRepository.setReviewFilterMode(mode)
             }
-            onReady()
+            _events.emit(KanaChartEvent.NavigateToFlashcard)
         }
     }
 
-    fun prepareQuizForCurrentFilter(onReady: () -> Unit) {
+    fun prepareQuizForCurrentFilter() {
+        if (navigationJob?.isActive == true) return
         val source = when (statusFilter.value) {
             ReviewFilterMode.BOOKMARKED -> QuizSource.BOOKMARKED_ONLY
             ReviewFilterMode.WEAK -> QuizSource.WEAK_ONLY
             ReviewFilterMode.ALL -> QuizSource.CURRENT_FILTER
         }
-        viewModelScope.launch {
+        navigationJob = viewModelScope.launch {
             preferencesRepository.setLastQuizSource(source)
-            onReady()
+            _events.emit(KanaChartEvent.NavigateToQuiz)
         }
     }
 }

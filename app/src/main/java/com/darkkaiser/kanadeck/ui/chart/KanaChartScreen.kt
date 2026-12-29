@@ -132,13 +132,14 @@ fun KanaChartScreen(
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
     var pendingSearchFocus by remember { mutableStateOf(false) }
-    var previousStatusFilter by rememberSaveable { mutableStateOf(uiState.statusFilter) }
     var stickyHeaderHeightPx by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(uiState.statusFilter) {
-        if (previousStatusFilter != uiState.statusFilter) {
-            previousStatusFilter = uiState.statusFilter
-            listState.scrollToItem(0)
+    val onStatusFilterSelected: (ReviewFilterMode) -> Unit = { mode ->
+        if (uiState.statusFilter != mode) {
+            viewModel.selectStatusFilter(mode)
+            coroutineScope.launch {
+                listState.scrollToItem(0)
+            }
         }
     }
 
@@ -150,7 +151,7 @@ fun KanaChartScreen(
     }
 
     LaunchedEffect(isSearchActive, pendingSearchFocus) {
-        if (isSearchActive && pendingSearchFocus && uiState.selectedItem == null) {
+        if (isSearchActive && pendingSearchFocus && viewModel.detailState.value == null) {
             pendingSearchFocus = false
             searchFocusRequester.requestFocus()
         }
@@ -229,14 +230,18 @@ fun KanaChartScreen(
     LaunchedEffect(Unit) {
         viewModel.events.collectLatest { event ->
             snackbarHostState.currentSnackbarData?.dismiss()
-            if (event is KanaChartEvent.TtsUnavailable) {
-                val result = snackbarHostState.showSnackbar(
-                    message = context.getString(R.string.tts_unavailable_snackbar),
-                    actionLabel = context.getString(R.string.quiz_open_tts_settings)
-                )
-                if (result == SnackbarResult.ActionPerformed) {
-                    openTtsSettings(context)
+            when (event) {
+                KanaChartEvent.TtsUnavailable -> {
+                    val result = snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.tts_unavailable_snackbar),
+                        actionLabel = context.getString(R.string.quiz_open_tts_settings)
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        openTtsSettings(context)
+                    }
                 }
+                KanaChartEvent.NavigateToFlashcard -> onNavigateToFlashcard()
+                KanaChartEvent.NavigateToQuiz -> onNavigateToQuiz()
             }
         }
     }
@@ -443,6 +448,10 @@ fun KanaChartScreen(
                             )
                         }
                     } else {
+                        val cols = if (uiState.displayMode == ChartDisplayMode.BOTH) 3 else 5
+                        val rows = remember(uiState.searchResults, cols) {
+                            uiState.searchResults.chunked(cols)
+                        }
                         LazyColumn(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -450,9 +459,10 @@ fun KanaChartScreen(
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            val rows = uiState.searchResults.chunked(if (uiState.displayMode == ChartDisplayMode.BOTH) 3 else 5)
-                            val cols = if (uiState.displayMode == ChartDisplayMode.BOTH) 3 else 5
-                            items(count = rows.size, key = { "search_row_$it" }) { idx ->
+                            items(
+                                count = rows.size,
+                                key = { "search_row_${rows[it].first().character.id}" }
+                            ) { idx ->
                                 val rowItems = rows[idx]
                                 SearchResultGridRow(
                                     columnCount = cols,
@@ -496,14 +506,14 @@ fun KanaChartScreen(
                                     item {
                                         FilterChip(
                                             selected = uiState.statusFilter == ReviewFilterMode.ALL,
-                                            onClick = { viewModel.selectStatusFilter(ReviewFilterMode.ALL) },
+                                            onClick = { onStatusFilterSelected(ReviewFilterMode.ALL) },
                                             label = { Text(stringResource(R.string.chart_filter_all)) }
                                         )
                                     }
                                     item {
                                         FilterChip(
                                             selected = uiState.statusFilter == ReviewFilterMode.BOOKMARKED,
-                                            onClick = { viewModel.selectStatusFilter(ReviewFilterMode.BOOKMARKED) },
+                                            onClick = { onStatusFilterSelected(ReviewFilterMode.BOOKMARKED) },
                                             label = {
                                                 Text(
                                                     stringResource(
@@ -517,7 +527,7 @@ fun KanaChartScreen(
                                     item {
                                         FilterChip(
                                             selected = uiState.statusFilter == ReviewFilterMode.WEAK,
-                                            onClick = { viewModel.selectStatusFilter(ReviewFilterMode.WEAK) },
+                                            onClick = { onStatusFilterSelected(ReviewFilterMode.WEAK) },
                                             label = {
                                                 Text(
                                                     stringResource(
@@ -646,7 +656,7 @@ fun KanaChartScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     FilledTonalButton(
-                                        onClick = { viewModel.prepareStudyForCurrentFilter(onNavigateToFlashcard) },
+                                        onClick = viewModel::prepareStudyForCurrentFilter,
                                         modifier = Modifier.weight(1f),
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                                     ) {
@@ -663,7 +673,7 @@ fun KanaChartScreen(
                                         )
                                     }
                                     FilledTonalButton(
-                                        onClick = { viewModel.prepareQuizForCurrentFilter(onNavigateToQuiz) },
+                                        onClick = viewModel::prepareQuizForCurrentFilter,
                                         modifier = Modifier.weight(1f),
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                                     ) {
@@ -705,7 +715,7 @@ fun KanaChartScreen(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.weight(1f)
                                         )
-                                        TextButton(onClick = { viewModel.selectStatusFilter(ReviewFilterMode.ALL) }) {
+                                        TextButton(onClick = { onStatusFilterSelected(ReviewFilterMode.ALL) }) {
                                             Text(stringResource(R.string.chart_show_all))
                                         }
                                     }
@@ -819,21 +829,25 @@ fun KanaChartScreen(
         }
     }
 
-    val selectedItem = uiState.selectedItem
-    if (selectedItem != null) {
-        KanaDetailBottomSheet(
-            item = selectedItem,
-            fontStyle = uiState.fontStyle,
-            canSelectPrevious = uiState.canSelectPrevious,
-            canSelectNext = uiState.canSelectNext,
-            onPrevious = { viewModel.selectAdjacentItem(-1) },
-            onNext = { viewModel.selectAdjacentItem(1) },
-            onSpeak = { viewModel.speak(selectedItem) },
-            onToggleBookmark = { viewModel.toggleBookmark(selectedItem.character.id) },
-            onToggleWeak = { viewModel.toggleWeakFlag(selectedItem.character.id) },
-            onDismiss = viewModel::dismissDetail
-        )
-    }
+    KanaDetailBottomSheetHost(viewModel = viewModel)
+}
+
+@Composable
+private fun KanaDetailBottomSheetHost(viewModel: KanaChartViewModel) {
+    val detailState by viewModel.detailState.collectAsStateWithLifecycle()
+    val currentDetail = detailState ?: return
+    KanaDetailBottomSheet(
+        item = currentDetail.item,
+        fontStyle = currentDetail.fontStyle,
+        canSelectPrevious = currentDetail.canSelectPrevious,
+        canSelectNext = currentDetail.canSelectNext,
+        onPrevious = { viewModel.selectAdjacentItem(-1) },
+        onNext = { viewModel.selectAdjacentItem(1) },
+        onSpeak = { viewModel.speak(currentDetail.item) },
+        onToggleBookmark = { viewModel.toggleBookmark(currentDetail.item.character.id) },
+        onToggleWeak = { viewModel.toggleWeakFlag(currentDetail.item.character.id) },
+        onDismiss = viewModel::dismissDetail
+    )
 }
 
 @Composable

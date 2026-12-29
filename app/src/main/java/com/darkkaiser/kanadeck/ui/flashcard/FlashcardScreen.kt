@@ -84,13 +84,9 @@ fun FlashcardScreen(
     val context = LocalContext.current
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        viewModel.refreshDeckIfNeeded()
-    }
-
     LaunchedEffect(refreshTrigger) {
+        viewModel.refreshDeckIfNeeded()
         if (refreshTrigger > 0) {
-            viewModel.refreshDeckIfNeeded()
             onRefreshTriggerConsumed()
         }
     }

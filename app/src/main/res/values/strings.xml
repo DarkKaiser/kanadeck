@@ -167,6 +167,7 @@
     <string name="settings_tts_rate_normal">Normal</string>
     <string name="settings_tts_rate_fast">Fast</string>
     <string name="settings_tts_test">Test voice</string>
+    <string name="settings_tts_retry">Retry</string>
     <string name="settings_tts_status_ready">Japanese voice ready</string>
     <string name="settings_tts_status_initializing">Initializing speech engine…</string>
     <string name="settings_tts_status_unavailable">Japanese voice unavailable</string>

@@ -1,6 +1,7 @@
 package com.darkkaiser.kanadeck.audio
 
 import android.content.Context
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -35,6 +36,8 @@ class JapaneseTtsManager @Inject constructor(
     private val initLock = Any()
     private var initGeneration: Long = 0L
     private var pendingInitStatus: Int? = null
+    @Volatile
+    private var lastInitAttemptElapsedMs: Long = 0L
     private val pendingUtterances = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
 
     init {
@@ -46,6 +49,7 @@ class JapaneseTtsManager @Inject constructor(
     private fun initializeLocked() {
         val generation = ++initGeneration
         pendingInitStatus = null
+        lastInitAttemptElapsedMs = SystemClock.elapsedRealtime()
         _status.value = TtsStatus.INITIALIZING
         runCatching {
             val newEngine = TextToSpeech(context) { initStatus ->
@@ -74,6 +78,8 @@ class JapaneseTtsManager @Inject constructor(
     }
 
     companion object {
+        private const val REINIT_COOLDOWN_MS = 5_000L
+
         @Volatile
         private var pendingReinitOnResume: Boolean = false
 
@@ -142,20 +148,42 @@ class JapaneseTtsManager @Inject constructor(
     }
 
     /**
-     * 시스템 설정에서 일본어 음성 데이터를 설치하고 돌아온 경우 TTS 엔진을 다시 초기화합니다.
+     * 시스템 설정에서 일본어 음성 데이터를 설치하고 돌아온 경우나 일시적 오류 후 복귀 시
+     * TTS 엔진을 다시 초기화합니다.
      */
     fun reinitializeIfNeeded() {
-        if (!pendingReinitOnResume) return
         val currentStatus = _status.value
         if (currentStatus == TtsStatus.READY || currentStatus == TtsStatus.INITIALIZING) {
             pendingReinitOnResume = false
             return
         }
+        val elapsedSinceLastAttempt = SystemClock.elapsedRealtime() - lastInitAttemptElapsedMs
+        if (!pendingReinitOnResume && elapsedSinceLastAttempt < REINIT_COOLDOWN_MS) {
+            return
+        }
         synchronized(initLock) {
-            if (!pendingReinitOnResume) return
-            pendingReinitOnResume = false
             val recheck = _status.value
-            if (recheck == TtsStatus.READY || recheck == TtsStatus.INITIALIZING) return
+            if (recheck == TtsStatus.READY || recheck == TtsStatus.INITIALIZING) {
+                pendingReinitOnResume = false
+                return
+            }
+            val nowElapsed = SystemClock.elapsedRealtime()
+            if (!pendingReinitOnResume && nowElapsed - lastInitAttemptElapsedMs < REINIT_COOLDOWN_MS) {
+                return
+            }
+            pendingReinitOnResume = false
+            tts?.let { releaseEngineLocked(it) }
+            initializeLocked()
+        }
+    }
+
+    /**
+     * 사용자가 수동으로 TTS 엔진 상태를 다시 확인할 때 즉시 재초기화합니다.
+     */
+    fun forceReinitialize() {
+        synchronized(initLock) {
+            if (_status.value == TtsStatus.INITIALIZING) return
+            pendingReinitOnResume = false
             tts?.let { releaseEngineLocked(it) }
             initializeLocked()
         }

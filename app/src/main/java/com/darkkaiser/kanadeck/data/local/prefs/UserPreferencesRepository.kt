@@ -1,6 +1,7 @@
 package com.darkkaiser.kanadeck.data.local.prefs
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -130,8 +131,16 @@ class UserPreferencesRepository @Inject constructor(
             )
         }
 
+    private suspend inline fun safeEdit(crossinline transform: (MutablePreferences) -> Unit) {
+        try {
+            dataStore.edit { transform(it) }
+        } catch (_: IOException) {
+            // 저장 공간 부족 등 일시적 I/O 오류 발생 시 앱 강제 종료 방지
+        }
+    }
+
     suspend fun updateStudyFilter(filter: StudyFilter) {
-        dataStore.edit { prefs ->
+        safeEdit { prefs ->
             prefs[Keys.INCLUDE_HIRAGANA] = filter.includeHiragana
             prefs[Keys.INCLUDE_KATAKANA] = filter.includeKatakana
             prefs[Keys.INCLUDE_SEION] = filter.includeSeion
@@ -147,54 +156,54 @@ class UserPreferencesRepository @Inject constructor(
     }
 
     suspend fun setAlwaysShowReading(enabled: Boolean) {
-        dataStore.edit { it[Keys.ALWAYS_SHOW_READING] = enabled }
+        safeEdit { it[Keys.ALWAYS_SHOW_READING] = enabled }
     }
 
     suspend fun setVibrateOnCardChange(enabled: Boolean) {
-        dataStore.edit { it[Keys.VIBRATE_ON_CARD_CHANGE] = enabled }
+        safeEdit { it[Keys.VIBRATE_ON_CARD_CHANGE] = enabled }
     }
 
     suspend fun setAutoPlayTts(enabled: Boolean) {
-        dataStore.edit { it[Keys.AUTO_PLAY_TTS] = enabled }
+        safeEdit { it[Keys.AUTO_PLAY_TTS] = enabled }
     }
 
     suspend fun setAutoPlayQuizTts(enabled: Boolean) {
-        dataStore.edit { it[Keys.AUTO_PLAY_QUIZ_TTS] = enabled }
+        safeEdit { it[Keys.AUTO_PLAY_QUIZ_TTS] = enabled }
     }
 
     suspend fun setAutoAdvanceQuizOnCorrect(enabled: Boolean) {
-        dataStore.edit { it[Keys.AUTO_ADVANCE_QUIZ_ON_CORRECT] = enabled }
+        safeEdit { it[Keys.AUTO_ADVANCE_QUIZ_ON_CORRECT] = enabled }
     }
 
     suspend fun setFontStyle(style: KanaFontStyle) {
-        dataStore.edit { it[Keys.FONT_STYLE] = style.name }
+        safeEdit { it[Keys.FONT_STYLE] = style.name }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
-        dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+        safeEdit { it[Keys.THEME_MODE] = mode.name }
     }
 
     suspend fun setTtsSpeechRate(rate: TtsSpeechRate) {
-        dataStore.edit { it[Keys.TTS_SPEECH_RATE] = rate.name }
+        safeEdit { it[Keys.TTS_SPEECH_RATE] = rate.name }
     }
 
     suspend fun setChartDisplayMode(mode: ChartDisplayMode) {
-        dataStore.edit { it[Keys.CHART_DISPLAY_MODE] = mode.name }
+        safeEdit { it[Keys.CHART_DISPLAY_MODE] = mode.name }
     }
 
     suspend fun setLastQuizType(type: QuizType) {
-        dataStore.edit { it[Keys.LAST_QUIZ_TYPE] = type.name }
+        safeEdit { it[Keys.LAST_QUIZ_TYPE] = type.name }
     }
 
     suspend fun setLastQuizSource(source: QuizSource) {
-        dataStore.edit { it[Keys.LAST_QUIZ_SOURCE] = source.name }
+        safeEdit { it[Keys.LAST_QUIZ_SOURCE] = source.name }
     }
 
     suspend fun setLastQuizQuestionCount(count: Int?) {
-        dataStore.edit { it[Keys.LAST_QUIZ_QUESTION_COUNT] = count ?: 0 }
+        safeEdit { it[Keys.LAST_QUIZ_QUESTION_COUNT] = count ?: 0 }
     }
 
     suspend fun setReviewFilterMode(mode: ReviewFilterMode) {
-        dataStore.edit { it[Keys.REVIEW_FILTER_MODE] = mode.name }
+        safeEdit { it[Keys.REVIEW_FILTER_MODE] = mode.name }
     }
 }

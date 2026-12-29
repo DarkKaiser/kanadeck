@@ -19,6 +19,7 @@ import com.darkkaiser.kanadeck.domain.FlashcardCard
 import com.darkkaiser.kanadeck.domain.FlashcardDeckGenerator
 import com.darkkaiser.kanadeck.util.HapticFeedbackHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -104,6 +105,7 @@ class FlashcardViewModel @Inject constructor(
     private var appliedReviewSignature: Set<Int>? = null
     private var lastShuffleSnapshot: ShuffleSnapshot? = null
     private var attemptedProcessDeathRestore: Boolean = false
+    private var refreshJob: Job? = null
 
     private fun persistDeckState(state: FlashcardUiState) {
         savedStateHandle[KEY_DECK_KEYS] = ArrayList(state.deck.map { it.key })
@@ -439,7 +441,10 @@ class FlashcardViewModel @Inject constructor(
     }
 
     fun refreshDeckIfNeeded() {
-        viewModelScope.launch {
+        // 초기 로드 및 Process Death 복구는 init의 combine에 위임
+        if (appliedFilter == null) return
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             val items = kanaRepository.observeAllKanaWithProgress().first()
             val prefs = preferencesRepository.userPreferences.first()
             latestAllItems = items

@@ -41,6 +41,7 @@ import javax.inject.Inject
 
 sealed interface QuizEvent {
     data object TtsUnavailable : QuizEvent
+    data object NavigateToFlashcard : QuizEvent
 }
 
 enum class QuizPhase {
@@ -141,6 +142,7 @@ class QuizViewModel @Inject constructor(
     private var latestStudyFilter: StudyFilter = StudyFilter()
     private var latestPreferences: UserPreferences = UserPreferences()
     private var autoAdvanceJob: Job? = null
+    private var navigationJob: Job? = null
     private var hasRestoredQuizPrefs: Boolean = _uiState.value.phase != QuizPhase.SETUP
 
     private fun restoreInitialState(): QuizUiState {
@@ -510,10 +512,11 @@ class QuizViewModel @Inject constructor(
         startQuiz(customCharacterIds = missedIds)
     }
 
-    fun prepareWeakFlashcardReview(onReady: () -> Unit) {
-        viewModelScope.launch {
+    fun prepareWeakFlashcardReview() {
+        if (navigationJob?.isActive == true) return
+        navigationJob = viewModelScope.launch {
             preferencesRepository.setReviewFilterMode(ReviewFilterMode.WEAK)
-            onReady()
+            _events.emit(QuizEvent.NavigateToFlashcard)
         }
     }
 

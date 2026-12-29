@@ -155,14 +155,17 @@ fun QuizScreen(
     LaunchedEffect(Unit) {
         viewModel.events.collectLatest { event ->
             snackbarHostState.currentSnackbarData?.dismiss()
-            if (event is QuizEvent.TtsUnavailable) {
-                val result = snackbarHostState.showSnackbar(
-                    message = context.getString(R.string.tts_unavailable_snackbar),
-                    actionLabel = context.getString(R.string.quiz_open_tts_settings)
-                )
-                if (result == SnackbarResult.ActionPerformed) {
-                    openTtsSettings(context)
+            when (event) {
+                QuizEvent.TtsUnavailable -> {
+                    val result = snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.tts_unavailable_snackbar),
+                        actionLabel = context.getString(R.string.quiz_open_tts_settings)
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        openTtsSettings(context)
+                    }
                 }
+                QuizEvent.NavigateToFlashcard -> onNavigateToFlashcard()
             }
         }
     }
@@ -297,9 +300,7 @@ fun QuizScreen(
                     onSpeakCharacter = viewModel::speakCharacter,
                     onToggleBookmark = viewModel::toggleBookmark,
                     onRetryMissed = viewModel::retryMissedCharacters,
-                    onReviewMissedInFlashcards = {
-                        viewModel.prepareWeakFlashcardReview(onNavigateToFlashcard)
-                    },
+                    onReviewMissedInFlashcards = viewModel::prepareWeakFlashcardReview,
                     onNewQuiz = viewModel::resetToSetup
                 )
             }
