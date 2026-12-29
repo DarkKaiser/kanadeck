@@ -5,6 +5,9 @@ plugins {
     alias(libs.plugins.hilt.android)
 }
 
+val appVersionCode = 1
+val appVersionName = "1.0.0"
+
 android {
     namespace = "com.darkkaiser.kanadeck"
     compileSdk = 35
@@ -13,8 +16,8 @@ android {
         applicationId = "com.darkkaiser.kanadeck"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -79,3 +82,49 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
+
+fun registerNamedApkTask(
+    taskName: String,
+    buildType: String,
+    assembleTaskName: String
+) {
+    val apkDir = layout.buildDirectory.dir("outputs/apk/$buildType")
+    val namedApkFileName = "${rootProject.name}-v${appVersionName}-b${appVersionCode}.apk"
+
+    val copyTask = tasks.register(taskName) {
+        group = "build"
+        description = "Copies the generated $buildType APK to $namedApkFileName."
+        doLast {
+            val outputDir = apkDir.get().asFile
+            val sourceApk = listOf(
+                outputDir.resolve("app-$buildType.apk"),
+                outputDir.resolve("app-$buildType-unsigned.apk")
+            ).firstOrNull { it.exists() }
+
+            if (sourceApk == null) {
+                logger.warn("Source APK not found in: ${outputDir.absolutePath}")
+                return@doLast
+            }
+
+            val targetApk = outputDir.resolve(namedApkFileName)
+            sourceApk.copyTo(targetApk, overwrite = true)
+            println("Named APK created: ${targetApk.absolutePath}")
+        }
+    }
+
+    tasks.matching { it.name == assembleTaskName }.configureEach {
+        finalizedBy(copyTask)
+    }
+}
+
+registerNamedApkTask(
+    taskName = "createNamedDebugApk",
+    buildType = "debug",
+    assembleTaskName = "assembleDebug"
+)
+
+registerNamedApkTask(
+    taskName = "createNamedReleaseApk",
+    buildType = "release",
+    assembleTaskName = "assembleRelease"
+)
