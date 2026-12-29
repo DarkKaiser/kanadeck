@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -365,6 +366,12 @@ private fun FilterSummaryRow(
     onToggleReading: () -> Unit,
     onToggleAutoTts: () -> Unit
 ) {
+    val activeReviewLabel = when (filter.reviewFilterMode) {
+        ReviewFilterMode.BOOKMARKED -> stringResource(R.string.review_bookmarked)
+        ReviewFilterMode.WEAK -> stringResource(R.string.review_weak)
+        ReviewFilterMode.ALL -> null
+    }
+
     val tags = buildList {
         if (filter.includeHiragana && filter.includeKatakana) {
             add("${stringResource(R.string.hiragana)} · ${stringResource(R.string.katakana)}")
@@ -374,16 +381,12 @@ private fun FilterSummaryRow(
             add(stringResource(R.string.katakana))
         }
 
-        when (filter.reviewFilterMode) {
-            ReviewFilterMode.BOOKMARKED -> add(stringResource(R.string.review_bookmarked))
-            ReviewFilterMode.WEAK -> add(stringResource(R.string.review_weak))
-            ReviewFilterMode.ALL -> {
-                if (filter.includeSeion) add(stringResource(R.string.category_seion))
-                if (filter.includeDakuonHandakuon) add(stringResource(R.string.category_dakuon))
-                if (filter.includeYoon) add(stringResource(R.string.category_yoon))
-                if (!filter.isAllRowsSelected && filter.selectedRows.isNotEmpty()) {
-                    add("${filter.selectedRows.size} / 10")
-                }
+        if (filter.reviewFilterMode == ReviewFilterMode.ALL) {
+            if (filter.includeSeion) add(stringResource(R.string.category_seion))
+            if (filter.includeDakuonHandakuon) add(stringResource(R.string.category_dakuon))
+            if (filter.includeYoon) add(stringResource(R.string.category_yoon))
+            if (!filter.isAllRowsSelected && filter.selectedRows.isNotEmpty()) {
+                add("${filter.selectedRows.size} / 10")
             }
         }
     }
@@ -392,6 +395,34 @@ private fun FilterSummaryRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (activeReviewLabel != null) {
+            item(key = "active_review_mode") {
+                val containerColor = if (filter.reviewFilterMode == ReviewFilterMode.WEAK) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.primaryContainer
+                }
+                val labelColor = if (filter.reviewFilterMode == ReviewFilterMode.WEAK) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                }
+                AssistChip(
+                    onClick = onOpenFilter,
+                    label = {
+                        Text(
+                            text = activeReviewLabel,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    },
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = containerColor,
+                        labelColor = labelColor
+                    ),
+                    border = null
+                )
+            }
+        }
         item {
             FilterChip(
                 selected = alwaysShowReading,

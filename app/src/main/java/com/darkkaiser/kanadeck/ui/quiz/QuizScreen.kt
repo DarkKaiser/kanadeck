@@ -232,11 +232,9 @@ fun QuizScreen(
                             progress = (uiState.currentQuestionIndex + 1).toFloat() / uiState.questions.size.toFloat(),
                             selectedOptionIndex = uiState.selectedOptionIndex,
                             isLastQuestion = uiState.isLastQuestion,
-                            isTargetBookmarked = uiState.progressMap[question.target.id]?.isBookmarked == true,
                             fontStyle = uiState.fontStyle,
                             onSelectOption = viewModel::selectOption,
                             onSpeak = viewModel::speakCurrentQuestion,
-                            onToggleBookmark = { viewModel.toggleBookmark(question.target.id) },
                             onNext = viewModel::nextQuestion
                         )
                     }
@@ -654,11 +652,9 @@ private fun QuizInProgressContent(
     progress: Float,
     selectedOptionIndex: Int?,
     isLastQuestion: Boolean,
-    isTargetBookmarked: Boolean,
     fontStyle: KanaFontStyle,
     onSelectOption: (Int) -> Unit,
     onSpeak: () -> Unit,
-    onToggleBookmark: () -> Unit,
     onNext: () -> Unit
 ) {
     val isKorean = isKoreanLocale()
@@ -702,7 +698,7 @@ private fun QuizInProgressContent(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
@@ -731,19 +727,6 @@ private fun QuizInProgressContent(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
-                            IconButton(onClick = onToggleBookmark) {
-                                Icon(
-                                    imageVector = if (isTargetBookmarked) Icons.Rounded.Star else Icons.Outlined.StarOutline,
-                                    contentDescription = stringResource(R.string.cd_bookmark),
-                                    tint = if (isTargetBookmarked) {
-                                        BookmarkGold
-                                    } else if (isCorrect) {
-                                        MaterialTheme.colorScheme.onTertiaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onErrorContainer
-                                    }
-                                )
-                            }
                         }
                     }
                 } else {

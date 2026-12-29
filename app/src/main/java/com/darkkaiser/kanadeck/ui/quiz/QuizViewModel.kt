@@ -13,6 +13,7 @@ import com.darkkaiser.kanadeck.data.model.QuizSource
 import com.darkkaiser.kanadeck.data.model.QuizType
 import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.data.model.StudyFilter
+import com.darkkaiser.kanadeck.data.model.UserPreferences
 import com.darkkaiser.kanadeck.data.repository.KanaRepository
 import com.darkkaiser.kanadeck.domain.FlashcardDeckGenerator
 import com.darkkaiser.kanadeck.domain.QuizGenerator
@@ -114,6 +115,7 @@ class QuizViewModel @Inject constructor(
 
     private var latestAllItems: List<KanaItemWithProgress> = emptyList()
     private var latestStudyFilter: StudyFilter = StudyFilter()
+    private var latestPreferences: UserPreferences = UserPreferences()
     private var autoAdvanceJob: Job? = null
     private var hasRestoredQuizPrefs: Boolean = false
 
@@ -128,6 +130,7 @@ class QuizViewModel @Inject constructor(
             }.collect { (allItems, prefs, ttsStatus) ->
                 latestAllItems = allItems
                 latestStudyFilter = prefs.studyFilter
+                latestPreferences = prefs
 
                 val currentFilterCount = quizGenerator.resolveCandidateItems(
                     allItems = allItems,
@@ -341,6 +344,9 @@ class QuizViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 phase = QuizPhase.SETUP,
+                selectedQuizType = latestPreferences.lastQuizType,
+                selectedSource = latestPreferences.lastQuizSource,
+                selectedQuestionCount = latestPreferences.lastQuizQuestionCount,
                 questions = emptyList(),
                 currentQuestionIndex = 0,
                 selectedOptionIndex = null,
