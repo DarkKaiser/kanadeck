@@ -303,7 +303,8 @@ fun QuizScreen(
             previewCardCount = viewModel::countCardsForFilter,
             onApply = viewModel::updateStudyFilter,
             onDismiss = { showFilterSheet = false },
-            showReviewModeSection = false
+            showReviewModeSection = false,
+            showCategoryAndRowSections = uiState.selectedSource == QuizSource.CURRENT_FILTER
         )
     }
 

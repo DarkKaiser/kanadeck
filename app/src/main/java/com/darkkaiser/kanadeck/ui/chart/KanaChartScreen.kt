@@ -391,7 +391,7 @@ fun KanaChartScreen(
                     }
                 }
             } else {
-            // Compact single scrollable row: status filter + section jump chips
+            // Status filter row
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -433,34 +433,37 @@ fun KanaChartScreen(
                         }
                     )
                 }
-                if (!isFiltered) {
-                    item {
-                        Spacer(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(20.dp)
-                                .background(MaterialTheme.colorScheme.outlineVariant)
-                        )
-                    }
-                    item {
+            }
+
+            // Section quick-jump bar (visible when unfiltered so all 3 sections are immediately reachable)
+            if (!isFiltered) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val sections = listOf(
+                        Triple(0, R.string.category_seion, seionHeaderIndex),
+                        Triple(1, R.string.category_dakuon, dakuonHeaderIndex),
+                        Triple(2, R.string.category_yoon, yoonHeaderIndex)
+                    )
+                    sections.forEach { (idx, labelRes, targetIndex) ->
                         FilterChip(
-                            selected = activeSectionIndex == 0,
-                            onClick = { coroutineScope.launch { listState.animateScrollToItem(seionHeaderIndex) } },
-                            label = { Text(stringResource(R.string.category_seion)) }
-                        )
-                    }
-                    item {
-                        FilterChip(
-                            selected = activeSectionIndex == 1,
-                            onClick = { coroutineScope.launch { listState.animateScrollToItem(dakuonHeaderIndex) } },
-                            label = { Text(stringResource(R.string.category_dakuon)) }
-                        )
-                    }
-                    item {
-                        FilterChip(
-                            selected = activeSectionIndex == 2,
-                            onClick = { coroutineScope.launch { listState.animateScrollToItem(yoonHeaderIndex) } },
-                            label = { Text(stringResource(R.string.category_yoon)) }
+                            selected = activeSectionIndex == idx,
+                            onClick = { coroutineScope.launch { listState.animateScrollToItem(targetIndex) } },
+                            label = {
+                                Text(
+                                    text = stringResource(labelRes),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
@@ -504,6 +507,27 @@ fun KanaChartScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
+                                        border = BorderStroke(
+                                            width = 1.dp,
+                                            color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f)
+                                        ),
+                                        shape = RoundedCornerShape(3.dp),
+                                        modifier = Modifier.size(9.dp)
+                                    ) {}
+                                    Text(
+                                        text = stringResource(R.string.chart_legend_studied),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                     verticalAlignment = Alignment.CenterVertically
@@ -863,6 +887,7 @@ private fun KanaCellCard(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isStudied = cellItem.progress.totalAttempts > 0 && !cellItem.progress.needsReview
     Surface(
         modifier = modifier
             .heightIn(min = 70.dp)
@@ -873,13 +898,17 @@ private fun KanaCellCard(
                 onLongClick = onLongClick
             ),
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = if (isStudied) {
+            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.32f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
         border = BorderStroke(
             width = 1.dp,
-            color = if (cellItem.progress.needsReview) {
-                MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant
+            color = when {
+                cellItem.progress.needsReview -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f)
+                isStudied -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f)
+                else -> MaterialTheme.colorScheme.outlineVariant
             }
         )
     ) {

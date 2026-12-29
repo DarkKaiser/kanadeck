@@ -135,6 +135,7 @@
     <string name="chart_search_empty">No matching characters.</string>
     <string name="cd_search">Search</string>
     <string name="cd_clear_search">Clear search</string>
+    <string name="chart_legend_studied">Studied</string>
     <string name="chart_legend_weak">Weak</string>
     <string name="chart_legend_bookmarked">Bookmarked</string>
     <string name="chart_filter_all">All</string>

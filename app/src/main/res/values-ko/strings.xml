@@ -135,6 +135,7 @@
     <string name="chart_search_empty">검색 결과가 없습니다.</string>
     <string name="cd_search">검색</string>
     <string name="cd_clear_search">검색어 지우기</string>
+    <string name="chart_legend_studied">학습 완료</string>
     <string name="chart_legend_weak">복습 필요</string>
     <string name="chart_legend_bookmarked">즐겨찾기</string>
     <string name="chart_filter_all">전체</string>

@@ -222,8 +222,15 @@ class QuizViewModel @Inject constructor(
     fun countCardsForFilter(filter: StudyFilter): Int {
         val scriptsCount = filter.enabledScripts().size
         if (scriptsCount == 0) return 0
-        val effectiveFilter = filter.copy(reviewFilterMode = ReviewFilterMode.ALL)
-        return deckGenerator.filterCharacters(latestAllItems, effectiveFilter).size * scriptsCount
+        val candidateCount = when (_uiState.value.selectedSource) {
+            QuizSource.CURRENT_FILTER -> deckGenerator.filterCharacters(
+                latestAllItems,
+                filter.copy(reviewFilterMode = ReviewFilterMode.ALL)
+            ).size
+            QuizSource.WEAK_ONLY -> latestAllItems.count { it.progress.needsReview }
+            QuizSource.BOOKMARKED_ONLY -> latestAllItems.count { it.progress.isBookmarked }
+        }
+        return candidateCount * scriptsCount
     }
 
     fun startQuiz(customCharacterIds: Set<Int>? = null) {

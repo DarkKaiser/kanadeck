@@ -47,7 +47,8 @@ fun FilterBottomSheet(
     previewCardCount: (StudyFilter) -> Int,
     onApply: (StudyFilter) -> Unit,
     onDismiss: () -> Unit,
-    showReviewModeSection: Boolean = true
+    showReviewModeSection: Boolean = true,
+    showCategoryAndRowSections: Boolean = true
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val initialDraft = if (showReviewModeSection) {
@@ -136,7 +137,10 @@ fun FilterBottomSheet(
                 }
             }
 
-            if (showReviewModeSection && draft.reviewFilterMode != ReviewFilterMode.ALL) {
+            val hideCategoryAndRows = !showCategoryAndRowSections ||
+                (showReviewModeSection && draft.reviewFilterMode != ReviewFilterMode.ALL)
+
+            if (hideCategoryAndRows) {
                 Text(
                     text = stringResource(R.string.filter_review_hint),
                     style = MaterialTheme.typography.bodyMedium,
