@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.darkkaiser.kanadeck.data.model.ChartDisplayMode
 import com.darkkaiser.kanadeck.data.model.KanaFontStyle
 import com.darkkaiser.kanadeck.data.model.KanaRow
 import com.darkkaiser.kanadeck.data.model.QuizSource
@@ -46,6 +47,7 @@ class UserPreferencesRepository @Inject constructor(
         val FONT_STYLE = stringPreferencesKey("font_style")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val TTS_SPEECH_RATE = stringPreferencesKey("tts_speech_rate")
+        val CHART_DISPLAY_MODE = stringPreferencesKey("chart_display_mode")
         val LAST_QUIZ_TYPE = stringPreferencesKey("last_quiz_type")
         val LAST_QUIZ_SOURCE = stringPreferencesKey("last_quiz_source")
         val LAST_QUIZ_QUESTION_COUNT = intPreferencesKey("last_quiz_question_count")
@@ -85,6 +87,10 @@ class UserPreferencesRepository @Inject constructor(
                 ?.let { runCatching { TtsSpeechRate.valueOf(it) }.getOrNull() }
                 ?: TtsSpeechRate.NORMAL
 
+            val chartDisplayMode = prefs[Keys.CHART_DISPLAY_MODE]
+                ?.let { runCatching { ChartDisplayMode.valueOf(it) }.getOrNull() }
+                ?: ChartDisplayMode.HIRAGANA
+
             val lastQuizType = prefs[Keys.LAST_QUIZ_TYPE]
                 ?.let { runCatching { QuizType.valueOf(it) }.getOrNull() }
                 ?: QuizType.KANA_TO_READING
@@ -117,6 +123,7 @@ class UserPreferencesRepository @Inject constructor(
                 fontStyle = fontStyle,
                 themeMode = themeMode,
                 ttsSpeechRate = ttsSpeechRate,
+                chartDisplayMode = chartDisplayMode,
                 lastQuizType = lastQuizType,
                 lastQuizSource = lastQuizSource,
                 lastQuizQuestionCount = lastQuizQuestionCount
@@ -169,6 +176,10 @@ class UserPreferencesRepository @Inject constructor(
 
     suspend fun setTtsSpeechRate(rate: TtsSpeechRate) {
         dataStore.edit { it[Keys.TTS_SPEECH_RATE] = rate.name }
+    }
+
+    suspend fun setChartDisplayMode(mode: ChartDisplayMode) {
+        dataStore.edit { it[Keys.CHART_DISPLAY_MODE] = mode.name }
     }
 
     suspend fun setLastQuizType(type: QuizType) {

@@ -141,6 +141,7 @@ data class UserPreferences(
     val fontStyle: KanaFontStyle = KanaFontStyle.SERIF,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val ttsSpeechRate: TtsSpeechRate = TtsSpeechRate.NORMAL,
+    val chartDisplayMode: ChartDisplayMode = ChartDisplayMode.HIRAGANA,
     val lastQuizType: QuizType = QuizType.KANA_TO_READING,
     val lastQuizSource: QuizSource = QuizSource.CURRENT_FILTER,
     val lastQuizQuestionCount: Int? = 10

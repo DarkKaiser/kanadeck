@@ -76,11 +76,18 @@ class FlashcardViewModel @Inject constructor(
     private val _events = MutableSharedFlow<FlashcardEvent>()
     val events: SharedFlow<FlashcardEvent> = _events.asSharedFlow()
 
+    private data class ShuffleSnapshot(
+        val deck: List<FlashcardCard>,
+        val currentIndex: Int,
+        val isFlipped: Boolean
+    )
+
     private var latestAllItems: List<KanaItemWithProgress> = emptyList()
     private var latestPreferences: UserPreferences = UserPreferences()
     private var appliedFilter: StudyFilter? = null
     private var appliedReviewSignature: Set<Int>? = null
     private var pendingReviewRefresh: Boolean = false
+    private var lastShuffleSnapshot: ShuffleSnapshot? = null
 
     init {
         viewModelScope.launch {
@@ -111,6 +118,7 @@ class FlashcardViewModel @Inject constructor(
 
                 if (shouldRebuildDeck) {
                     pendingReviewRefresh = false
+                    lastShuffleSnapshot = null
                     appliedFilter = prefs.studyFilter
                     appliedReviewSignature = when (prefs.studyFilter.reviewFilterMode) {
                         ReviewFilterMode.BOOKMARKED -> bookmarkedIds
@@ -181,6 +189,7 @@ class FlashcardViewModel @Inject constructor(
                 state.deck.getOrNull(nextIndex)?.let { ttsManager.speak(it.character.hiragana) }
             }
         } else {
+            lastShuffleSnapshot = null
             val lastKey = state.currentCard?.key
             val newDeck = deckGenerator.buildShuffledDeck(
                 allItems = latestAllItems,
@@ -227,6 +236,13 @@ class FlashcardViewModel @Inject constructor(
             filter = latestPreferences.studyFilter,
             lastCardKey = state.currentCard?.key
         )
+        if (state.deck.isNotEmpty() && newDeck.isNotEmpty()) {
+            lastShuffleSnapshot = ShuffleSnapshot(
+                deck = state.deck,
+                currentIndex = state.currentIndex,
+                isFlipped = state.isFlipped
+            )
+        }
         if (state.vibrateOnCardChange && newDeck.isNotEmpty()) {
             hapticFeedbackHelper.performCardTick()
         }
@@ -244,6 +260,27 @@ class FlashcardViewModel @Inject constructor(
         }
         if (state.autoPlayTts) {
             newDeck.firstOrNull()?.let { ttsManager.speak(it.character.hiragana) }
+        }
+    }
+
+    fun undoShuffle() {
+        val snapshot = lastShuffleSnapshot ?: return
+        lastShuffleSnapshot = null
+        val state = _uiState.value
+        if (state.vibrateOnCardChange) {
+            hapticFeedbackHelper.performCardTick()
+        }
+        _uiState.update {
+            it.copy(
+                deck = snapshot.deck,
+                currentIndex = snapshot.currentIndex.coerceIn(0, snapshot.deck.lastIndex),
+                isFlipped = snapshot.isFlipped
+            )
+        }
+        if (state.autoPlayTts) {
+            snapshot.deck.getOrNull(snapshot.currentIndex)?.let {
+                ttsManager.speak(it.character.hiragana)
+            }
         }
     }
 
@@ -328,6 +365,7 @@ class FlashcardViewModel @Inject constructor(
         }
 
         pendingReviewRefresh = false
+        lastShuffleSnapshot = null
         appliedFilter = prefs.studyFilter
         appliedReviewSignature = currentSignature
         val newDeck = deckGenerator.buildShuffledDeck(

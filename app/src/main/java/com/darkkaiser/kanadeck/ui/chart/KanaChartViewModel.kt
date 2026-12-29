@@ -56,7 +56,6 @@ class KanaChartViewModel @Inject constructor(
     private val ttsManager: JapaneseTtsManager
 ) : ViewModel() {
 
-    private val displayMode = MutableStateFlow(ChartDisplayMode.HIRAGANA)
     private val statusFilter = MutableStateFlow(ReviewFilterMode.ALL)
     private val searchQuery = MutableStateFlow("")
     private val selectedCharacterId = MutableStateFlow<Int?>(null)
@@ -70,12 +69,12 @@ class KanaChartViewModel @Inject constructor(
     val uiState: StateFlow<KanaChartUiState> = combine(
         kanaRepository.observeAllKanaWithProgress(),
         preferencesRepository.userPreferences,
-        displayMode,
         statusFilter,
         combine(searchQuery, selectedCharacterId, detailNavigationIds) { query, detailId, navIds ->
             Triple(query, detailId, navIds)
         }
-    ) { allItems, prefs, mode, filter, (query, detailId, navIds) ->
+    ) { allItems, prefs, filter, (query, detailId, navIds) ->
+        val mode = prefs.chartDisplayMode
         val seion = allItems
             .filter { it.character.category == KanaCategory.SEION }
             .groupBy { it.character.chartRowKey }
@@ -148,7 +147,9 @@ class KanaChartViewModel @Inject constructor(
     )
 
     fun selectDisplayMode(mode: ChartDisplayMode) {
-        displayMode.value = mode
+        viewModelScope.launch {
+            preferencesRepository.setChartDisplayMode(mode)
+        }
     }
 
     fun selectStatusFilter(mode: ReviewFilterMode) {
@@ -210,7 +211,7 @@ class KanaChartViewModel @Inject constructor(
 
     fun prepareStudyForCurrentFilter(onReady: () -> Unit) {
         val mode = statusFilter.value
-        val currentDisplayMode = displayMode.value
+        val currentDisplayMode = uiState.value.displayMode
         viewModelScope.launch {
             val prefs = preferencesRepository.userPreferences.first()
             if (!prefs.studyFilter.hasAnyScript) {

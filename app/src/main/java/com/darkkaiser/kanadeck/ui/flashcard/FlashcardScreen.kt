@@ -101,7 +101,14 @@ fun FlashcardScreen(
                     snackbarHostState.showSnackbar(context.getString(R.string.round_completed_snackbar))
                 }
                 FlashcardEvent.DeckShuffled -> {
-                    snackbarHostState.showSnackbar(context.getString(R.string.action_shuffled_snackbar))
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    val result = snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.action_shuffled_snackbar),
+                        actionLabel = context.getString(R.string.action_undo)
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.undoShuffle()
+                    }
                 }
                 FlashcardEvent.TtsUnavailable -> {
                     val result = snackbarHostState.showSnackbar(

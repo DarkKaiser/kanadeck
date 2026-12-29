@@ -85,6 +85,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -111,7 +112,7 @@ import com.darkkaiser.kanadeck.ui.theme.BookmarkGold
 import com.darkkaiser.kanadeck.ui.theme.toFontFamily
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun KanaChartScreen(
     onNavigateToFlashcard: () -> Unit = {},
@@ -125,6 +126,7 @@ fun KanaChartScreen(
     val coroutineScope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val searchFocusRequester = remember { FocusRequester() }
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
     var previousStatusFilter by rememberSaveable { mutableStateOf(uiState.statusFilter) }
 
@@ -147,7 +149,9 @@ fun KanaChartScreen(
         }
     }
 
-    val seionHeaderIndex = 1
+    // 일반 모드(!isFiltered) LazyColumn 인덱스:
+    // 0: script_selector, 1: status_filter, 2: section_jump_bar, 3: progress_and_actions, 4: header_seion
+    val seionHeaderIndex = 4
     val dakuonHeaderIndex = seionHeaderIndex + 1 + KanaCatalog.seionChartRowsOrder.size
     val yoonHeaderIndex = dakuonHeaderIndex + 1 + KanaCatalog.dakuonChartRowsOrder.size
 
@@ -227,6 +231,7 @@ fun KanaChartScreen(
     }
 
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
@@ -258,62 +263,18 @@ fun KanaChartScreen(
                         )
                     }
                 },
+                scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background
                 )
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            if (isSearchActive) {
-                OutlinedTextField(
-                    value = uiState.searchQuery,
-                    onValueChange = viewModel::updateSearchQuery,
-                    placeholder = {
-                        Text(
-                            text = stringResource(R.string.chart_search_hint),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = null
-                        )
-                    },
-                    trailingIcon = {
-                        if (uiState.searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { viewModel.updateSearchQuery("") }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = stringResource(R.string.cd_clear_search)
-                                )
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 4.dp)
-                        .focusRequester(searchFocusRequester)
-                )
-            }
-
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 4.dp)
-            ) {
+        val scriptSelectorRow: @Composable (Modifier) -> Unit = { selectorModifier ->
+            SingleChoiceSegmentedButtonRow(modifier = selectorModifier) {
                 SegmentedButton(
                     selected = uiState.displayMode == ChartDisplayMode.HIRAGANA,
                     onClick = { viewModel.selectDisplayMode(ChartDisplayMode.HIRAGANA) },
@@ -348,136 +309,211 @@ fun KanaChartScreen(
                     )
                 }
             }
+        }
 
-            if (isSearching) {
-                if (uiState.searchResults.isEmpty()) {
-                    Box(
+        val sectionJumpBar: @Composable () -> Unit = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val sections = listOf(
+                    Triple(0, R.string.category_seion, seionHeaderIndex),
+                    Triple(1, R.string.category_dakuon, dakuonHeaderIndex),
+                    Triple(2, R.string.category_yoon, yoonHeaderIndex)
+                )
+                sections.forEach { (idx, labelRes, targetIndex) ->
+                    FilterChip(
+                        selected = activeSectionIndex == idx,
+                        onClick = { coroutineScope.launch { listState.animateScrollToItem(targetIndex) } },
+                        label = {
+                            Text(
+                                text = stringResource(labelRes),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            val isLandscape = maxWidth > maxHeight
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (isSearchActive) {
+                    OutlinedTextField(
+                        value = uiState.searchQuery,
+                        onValueChange = viewModel::updateSearchQuery,
+                        placeholder = {
+                            Text(
+                                text = stringResource(R.string.chart_search_hint),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = null
+                            )
+                        },
+                        trailingIcon = {
+                            if (uiState.searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { viewModel.updateSearchQuery("") }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.cd_clear_search)
+                                    )
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
-                            .fillMaxSize()
-                            .imePadding()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(R.string.chart_search_empty),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 4.dp)
+                            .focusRequester(searchFocusRequester)
+                    )
+                }
+
+                if (isSearching) {
+                    if (!isLandscape) {
+                        scriptSelectorRow(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 4.dp)
                         )
+                    }
+                    if (uiState.searchResults.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .imePadding()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.chart_search_empty),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .imePadding(),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val rows = uiState.searchResults.chunked(if (uiState.displayMode == ChartDisplayMode.BOTH) 3 else 5)
+                            val cols = if (uiState.displayMode == ChartDisplayMode.BOTH) 3 else 5
+                            items(count = rows.size, key = { "search_row_$it" }) { idx ->
+                                val rowItems = rows[idx]
+                                SearchResultGridRow(
+                                    columnCount = cols,
+                                    items = rowItems,
+                                    displayMode = uiState.displayMode,
+                                    fontStyle = uiState.fontStyle,
+                                    onCellClick = { item ->
+                                        focusManager.clearFocus()
+                                        viewModel.onCellClicked(item)
+                                    },
+                                    onCellLongClick = viewModel::speak
+                                )
+                            }
+                        }
                     }
                 } else {
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier
                             .fillMaxSize()
                             .imePadding(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        val rows = uiState.searchResults.chunked(if (uiState.displayMode == ChartDisplayMode.BOTH) 3 else 5)
-                        val cols = if (uiState.displayMode == ChartDisplayMode.BOTH) 3 else 5
-                        items(count = rows.size, key = { "search_row_$it" }) { idx ->
-                            val rowItems = rows[idx]
-                            SearchResultGridRow(
-                                columnCount = cols,
-                                items = rowItems,
-                                displayMode = uiState.displayMode,
-                                fontStyle = uiState.fontStyle,
-                                onCellClick = { item ->
-                                    focusManager.clearFocus()
-                                    viewModel.onCellClicked(item)
-                                },
-                                onCellLongClick = viewModel::speak
-                            )
-                        }
-                    }
-                }
-            } else {
-            // Status filter row
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(vertical = 2.dp)
-            ) {
-                item {
-                    FilterChip(
-                        selected = uiState.statusFilter == ReviewFilterMode.ALL,
-                        onClick = { viewModel.selectStatusFilter(ReviewFilterMode.ALL) },
-                        label = { Text(stringResource(R.string.chart_filter_all)) }
-                    )
-                }
-                item {
-                    FilterChip(
-                        selected = uiState.statusFilter == ReviewFilterMode.BOOKMARKED,
-                        onClick = { viewModel.selectStatusFilter(ReviewFilterMode.BOOKMARKED) },
-                        label = {
-                            Text(
-                                stringResource(
-                                    R.string.chart_filter_bookmarked_count,
-                                    uiState.bookmarkedCount
+                        if (!isSearchActive) {
+                            item(key = "script_selector") {
+                                scriptSelectorRow(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 4.dp, vertical = 2.dp)
                                 )
-                            )
-                        }
-                    )
-                }
-                item {
-                    FilterChip(
-                        selected = uiState.statusFilter == ReviewFilterMode.WEAK,
-                        onClick = { viewModel.selectStatusFilter(ReviewFilterMode.WEAK) },
-                        label = {
-                            Text(
-                                stringResource(
-                                    R.string.chart_filter_weak_count,
-                                    uiState.weakCount
-                                )
-                            )
-                        }
-                    )
-                }
-            }
+                            }
 
-            // Section quick-jump bar (visible when unfiltered so all 3 sections are immediately reachable)
-            if (!isFiltered) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val sections = listOf(
-                        Triple(0, R.string.category_seion, seionHeaderIndex),
-                        Triple(1, R.string.category_dakuon, dakuonHeaderIndex),
-                        Triple(2, R.string.category_yoon, yoonHeaderIndex)
-                    )
-                    sections.forEach { (idx, labelRes, targetIndex) ->
-                        FilterChip(
-                            selected = activeSectionIndex == idx,
-                            onClick = { coroutineScope.launch { listState.animateScrollToItem(targetIndex) } },
-                            label = {
-                                Text(
-                                    text = stringResource(labelRes),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
+                            item(key = "status_filter") {
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    item {
+                                        FilterChip(
+                                            selected = uiState.statusFilter == ReviewFilterMode.ALL,
+                                            onClick = { viewModel.selectStatusFilter(ReviewFilterMode.ALL) },
+                                            label = { Text(stringResource(R.string.chart_filter_all)) }
+                                        )
+                                    }
+                                    item {
+                                        FilterChip(
+                                            selected = uiState.statusFilter == ReviewFilterMode.BOOKMARKED,
+                                            onClick = { viewModel.selectStatusFilter(ReviewFilterMode.BOOKMARKED) },
+                                            label = {
+                                                Text(
+                                                    stringResource(
+                                                        R.string.chart_filter_bookmarked_count,
+                                                        uiState.bookmarkedCount
+                                                    )
+                                                )
+                                            }
+                                        )
+                                    }
+                                    item {
+                                        FilterChip(
+                                            selected = uiState.statusFilter == ReviewFilterMode.WEAK,
+                                            onClick = { viewModel.selectStatusFilter(ReviewFilterMode.WEAK) },
+                                            label = {
+                                                Text(
+                                                    stringResource(
+                                                        R.string.chart_filter_weak_count,
+                                                        uiState.weakCount
+                                                    )
+                                                )
+                                            }
+                                        )
+                                    }
+                                }
+                            }
 
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .imePadding(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                item(key = "progress_and_actions") {
+                            if (!isFiltered) {
+                                if (isLandscape) {
+                                    item(key = "section_jump_bar") {
+                                        sectionJumpBar()
+                                    }
+                                } else {
+                                    stickyHeader(key = "section_jump_bar") {
+                                        sectionJumpBar()
+                                    }
+                                }
+                            }
+                        }
+
+                        item(key = "progress_and_actions") {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         FlowRow(
                             modifier = Modifier
@@ -743,6 +779,7 @@ fun KanaChartScreen(
                 item(key = "bottom_spacer") {
                     Spacer(modifier = Modifier.height(16.dp))
                 }
+            }
             }
             }
         }

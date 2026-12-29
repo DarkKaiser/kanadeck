@@ -64,6 +64,7 @@
     <string name="reset_filter_action">필터 초기화</string>
     <string name="round_completed_snackbar">한 바퀴 학습 완료! 카드를 다시 섞었습니다.</string>
     <string name="action_shuffled_snackbar">카드를 다시 섞었습니다.</string>
+    <string name="action_undo">되돌리기</string>
     <string name="tts_unavailable_snackbar">이 기기에서 일본어 음성(TTS)을 사용할 수 없습니다.</string>
     <string name="cd_toggle_weak">취약 글자 전환</string>
     <string name="filter_apply_count">적용 (%1$d장)</string>

@@ -64,6 +64,7 @@
     <string name="reset_filter_action">Reset Filter</string>
     <string name="round_completed_snackbar">Completed all cards! Deck reshuffled.</string>
     <string name="action_shuffled_snackbar">Deck reshuffled.</string>
+    <string name="action_undo">Undo</string>
     <string name="tts_unavailable_snackbar">Japanese speech engine is unavailable on this device.</string>
     <string name="cd_toggle_weak">Toggle weak mark</string>
     <string name="filter_apply_count">Apply (%1$d)</string>
