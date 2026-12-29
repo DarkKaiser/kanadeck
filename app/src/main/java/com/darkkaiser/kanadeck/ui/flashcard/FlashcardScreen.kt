@@ -66,6 +66,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darkkaiser.kanadeck.R
 import com.darkkaiser.kanadeck.data.model.KanaProgress
+import com.darkkaiser.kanadeck.data.model.KanaRow
 import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.data.model.StudyFilter
 import com.darkkaiser.kanadeck.ui.common.openTtsSettings
@@ -405,7 +406,13 @@ private fun FilterSummaryRow(
             if (filter.includeDakuonHandakuon) add(stringResource(R.string.category_dakuon))
             if (filter.includeYoon) add(stringResource(R.string.category_yoon))
             if (!filter.isAllRowsSelected && filter.selectedRows.isNotEmpty()) {
-                add("${filter.selectedRows.size} / 10")
+                add(
+                    stringResource(
+                        R.string.filter_rows_selected_format,
+                        filter.selectedRows.size,
+                        KanaRow.entries.size
+                    )
+                )
             }
         }
     }

@@ -20,6 +20,7 @@
     <string name="review_bookmarked">즐겨찾기</string>
     <string name="review_weak">취약 글자</string>
     <string name="row_suffix">행</string>
+    <string name="filter_rows_selected_format">%1$d/%2$d행</string>
     <string name="select_all">전체 선택</string>
     <string name="clear_all">전체 해제</string>
     <string name="apply">적용</string>

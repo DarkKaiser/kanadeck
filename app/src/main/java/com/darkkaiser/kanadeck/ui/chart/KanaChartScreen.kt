@@ -126,6 +126,14 @@ fun KanaChartScreen(
     val focusManager = LocalFocusManager.current
     val searchFocusRequester = remember { FocusRequester() }
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
+    var previousStatusFilter by rememberSaveable { mutableStateOf(uiState.statusFilter) }
+
+    LaunchedEffect(uiState.statusFilter) {
+        if (previousStatusFilter != uiState.statusFilter) {
+            previousStatusFilter = uiState.statusFilter
+            listState.scrollToItem(0)
+        }
+    }
 
     BackHandler(enabled = isSearchActive) {
         isSearchActive = false
@@ -460,7 +468,9 @@ fun KanaChartScreen(
 
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .imePadding(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {

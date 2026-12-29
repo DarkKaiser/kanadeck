@@ -89,6 +89,7 @@ import com.darkkaiser.kanadeck.R
 import com.darkkaiser.kanadeck.audio.TtsStatus
 import com.darkkaiser.kanadeck.data.model.KanaCharacter
 import com.darkkaiser.kanadeck.data.model.KanaFontStyle
+import com.darkkaiser.kanadeck.data.model.KanaRow
 import com.darkkaiser.kanadeck.data.model.QuizSource
 import com.darkkaiser.kanadeck.data.model.QuizType
 import com.darkkaiser.kanadeck.data.model.StudyFilter
@@ -673,7 +674,13 @@ private fun buildFilterSummaryText(
             if (filter.includeDakuonHandakuon) add(stringResource(R.string.category_dakuon))
             if (filter.includeYoon) add(stringResource(R.string.category_yoon))
             if (!filter.isAllRowsSelected && filter.selectedRows.isNotEmpty()) {
-                add("${filter.selectedRows.size}/10")
+                add(
+                    stringResource(
+                        R.string.filter_rows_selected_format,
+                        filter.selectedRows.size,
+                        KanaRow.entries.size
+                    )
+                )
             }
         }
     }
