@@ -1,6 +1,8 @@
 package com.darkkaiser.kanadeck.ui.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GridView
@@ -48,6 +50,7 @@ fun KanaDeckApp() {
     val currentDestination = backStackEntry?.destination
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             NavigationBar(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -83,7 +86,9 @@ fun KanaDeckApp() {
         NavHost(
             navController = navController,
             startDestination = TopLevelDestination.FLASHCARD.route,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
         ) {
             composable(TopLevelDestination.FLASHCARD.route) {
                 FlashcardScreen()

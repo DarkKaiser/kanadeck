@@ -51,7 +51,11 @@
     <string name="empty_deck_filter">No characters match the current filter.</string>
     <string name="reset_filter_action">Reset Filter</string>
     <string name="round_completed_snackbar">Completed all cards! Deck reshuffled.</string>
+    <string name="action_shuffled_snackbar">Deck reshuffled.</string>
     <string name="tts_unavailable_snackbar">Japanese speech engine is unavailable on this device.</string>
+    <string name="cd_toggle_weak">Toggle weak mark</string>
+    <string name="filter_apply_count">Apply (%1$d)</string>
+    <string name="filter_empty_preview">No cards match the selected filter.</string>
 
     <!-- Quiz Screen -->
     <string name="quiz_title">Kana Quiz</string>
@@ -66,11 +70,21 @@
     <string name="quiz_source_current">Current Filter (%1$d)</string>
     <string name="quiz_source_weak">Weak (%1$d)</string>
     <string name="quiz_source_bookmarked">Bookmarked (%1$d)</string>
+    <string name="quiz_source_current_questions">Current Filter (%1$d chars · %2$d)</string>
+    <string name="quiz_source_weak_questions">Weak (%1$d chars · %2$d)</string>
+    <string name="quiz_source_bookmarked_questions">Bookmarked (%1$d chars · %2$d)</string>
+    <string name="quiz_change_filter">Change Filter</string>
     <string name="quiz_count_section">Questions</string>
     <string name="quiz_count_all">All</string>
+    <string name="quiz_count_all_format">All (%1$d)</string>
+    <string name="quiz_auto_next">Auto-advance on correct</string>
+    <string name="quiz_auto_next_desc">Automatically move to the next question after a correct answer</string>
+    <string name="quiz_select_answer_hint">Select an answer above</string>
     <string name="quiz_start_button">Start Quiz</string>
     <string name="quiz_empty_pool">No characters available in the selected pool.</string>
+    <string name="quiz_listening_tts_initializing">Initializing Japanese speech engine…</string>
     <string name="quiz_listening_tts_warning">Japanese TTS is not available on this device. Install Japanese speech data in system settings to use Listening mode.</string>
+    <string name="quiz_open_tts_settings">Open TTS settings</string>
     <string name="quiz_tap_to_listen">Tap to listen</string>
     <string name="quiz_next_question">Next Question</string>
     <string name="quiz_finish">See Results</string>
@@ -92,6 +106,11 @@
     <string name="chart_detail_attempts_format">%1$d%% (%2$d correct / %3$d wrong)</string>
     <string name="chart_mark_weak">Mark as Weak</string>
     <string name="chart_unmark_weak">Clear Weak Mark</string>
+    <string name="chart_bookmark_add">Add Bookmark</string>
+    <string name="chart_bookmark_remove">Remove Bookmark</string>
+    <string name="chart_legend_weak">Weak</string>
+    <string name="chart_legend_bookmarked">Bookmarked</string>
+    <string name="chart_filter_all">All</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
@@ -122,4 +141,5 @@
     <string name="settings_version_title">Version</string>
     <string name="settings_contact_title">Contact Developer</string>
     <string name="settings_contact_summary">DarkKaiser · darkkaiser78@hotmail.com</string>
+    <string name="settings_contact_copied_snackbar">No email app found. Address copied to clipboard.</string>
 </resources>

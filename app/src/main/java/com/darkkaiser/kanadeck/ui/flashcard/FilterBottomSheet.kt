@@ -43,11 +43,13 @@ fun FilterBottomSheet(
     currentFilter: StudyFilter,
     bookmarkedCount: Int,
     weakCount: Int,
+    previewCardCount: (StudyFilter) -> Int,
     onApply: (StudyFilter) -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var draft by remember(currentFilter) { mutableStateOf(currentFilter) }
+    val draftCardCount = previewCardCount(draft)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -190,6 +192,13 @@ fun FilterBottomSheet(
             }
 
             Spacer(modifier = Modifier.height(4.dp))
+            if (draftCardCount == 0) {
+                Text(
+                    text = stringResource(R.string.filter_empty_preview),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -205,9 +214,10 @@ fun FilterBottomSheet(
                         onApply(draft)
                         onDismiss()
                     },
+                    enabled = draftCardCount > 0,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(stringResource(R.string.apply))
+                    Text(stringResource(R.string.filter_apply_count, draftCardCount))
                 }
             }
         }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,10 +20,14 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -67,11 +72,13 @@ fun FlipKanaCard(
     isFlipped: Boolean,
     alwaysShowReading: Boolean,
     fontStyle: KanaFontStyle,
+    canSwipePrevious: Boolean,
     onFlip: () -> Unit,
     onSwipeNext: () -> Unit,
     onSwipePrevious: () -> Unit,
     onSpeak: () -> Unit,
     onToggleBookmark: () -> Unit,
+    onToggleWeak: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current.density
@@ -89,23 +96,29 @@ fun FlipKanaCard(
     )
 
     val swipeThresholdPx = 110f * density
+    val maxRightDragPx = if (canSwipePrevious) 220f * density else 36f * density
     val isBackVisible = rotation > 90f
 
     Box(
         modifier = modifier
             .offset { IntOffset(animatedOffsetX.roundToInt(), 0) }
-            .pointerInput(card.key) {
+            .pointerInput(card.key, canSwipePrevious) {
                 detectHorizontalDragGestures(
                     onDragEnd = {
                         when {
                             dragOffsetX < -swipeThresholdPx -> onSwipeNext()
-                            dragOffsetX > swipeThresholdPx -> onSwipePrevious()
+                            canSwipePrevious && dragOffsetX > swipeThresholdPx -> onSwipePrevious()
                         }
                         dragOffsetX = 0f
                     },
                     onDragCancel = { dragOffsetX = 0f },
                     onHorizontalDrag = { _, dragAmount ->
-                        dragOffsetX = (dragOffsetX + dragAmount).coerceIn(-220f * density, 220f * density)
+                        val effectiveDelta = if (!canSwipePrevious && dragAmount > 0f && dragOffsetX >= 0f) {
+                            dragAmount * 0.2f
+                        } else {
+                            dragAmount
+                        }
+                        dragOffsetX = (dragOffsetX + effectiveDelta).coerceIn(-220f * density, maxRightDragPx)
                     }
                 )
             }
@@ -142,7 +155,8 @@ fun FlipKanaCard(
                     alwaysShowReading = alwaysShowReading,
                     fontStyle = fontStyle,
                     onSpeak = onSpeak,
-                    onToggleBookmark = onToggleBookmark
+                    onToggleBookmark = onToggleBookmark,
+                    onToggleWeak = onToggleWeak
                 )
             } else {
                 Box(
@@ -155,7 +169,8 @@ fun FlipKanaCard(
                         progress = progress,
                         fontStyle = fontStyle,
                         onSpeak = onSpeak,
-                        onToggleBookmark = onToggleBookmark
+                        onToggleBookmark = onToggleBookmark,
+                        onToggleWeak = onToggleWeak
                     )
                 }
             }
@@ -169,7 +184,8 @@ private fun CardTopBar(
     isWeak: Boolean,
     isBookmarked: Boolean,
     onSpeak: () -> Unit,
-    onToggleBookmark: () -> Unit
+    onToggleBookmark: () -> Unit,
+    onToggleWeak: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -218,6 +234,13 @@ private fun CardTopBar(
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
+            IconButton(onClick = onToggleWeak) {
+                Icon(
+                    imageVector = if (isWeak) Icons.Rounded.Flag else Icons.Outlined.Flag,
+                    contentDescription = stringResource(R.string.cd_toggle_weak),
+                    tint = if (isWeak) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             IconButton(onClick = onToggleBookmark) {
                 Icon(
                     imageVector = if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarOutline,
@@ -236,12 +259,13 @@ private fun CardFrontContent(
     alwaysShowReading: Boolean,
     fontStyle: KanaFontStyle,
     onSpeak: () -> Unit,
-    onToggleBookmark: () -> Unit
+    onToggleBookmark: () -> Unit,
+    onToggleWeak: () -> Unit
 ) {
     val isKorean = isKoreanLocale()
     val kanaFont = fontStyle.toFontFamily()
     val displayText = card.displayText
-    val fontSize = if (displayText.length > 1) 88.sp else 116.sp
+    val baseFontSize = if (displayText.length > 1) 88f else 116f
 
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -252,28 +276,37 @@ private fun CardFrontContent(
             isWeak = progress.needsReview,
             isBookmarked = progress.isBookmarked,
             onSpeak = onSpeak,
-            onToggleBookmark = onToggleBookmark
+            onToggleBookmark = onToggleBookmark,
+            onToggleWeak = onToggleWeak
         )
 
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp),
             contentAlignment = Alignment.Center
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            val fontScaleFactor = if (alwaysShowReading) 0.42f else 0.56f
+            val adaptiveFontSize = (maxHeight.value * fontScaleFactor)
+                .coerceIn(40f, baseFontSize)
+                .sp
+
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Text(
                     text = displayText,
                     fontFamily = kanaFont,
-                    fontSize = fontSize,
-                    lineHeight = fontSize * 1.15f,
+                    fontSize = adaptiveFontSize,
+                    lineHeight = adaptiveFontSize * 1.15f,
                     fontWeight = FontWeight.Normal,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
                 if (alwaysShowReading) {
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
                     Text(
                         text = card.character.formattedReading(isKorean),
                         style = MaterialTheme.typography.headlineMedium,
@@ -298,7 +331,8 @@ private fun CardBackContent(
     progress: KanaProgress,
     fontStyle: KanaFontStyle,
     onSpeak: () -> Unit,
-    onToggleBookmark: () -> Unit
+    onToggleBookmark: () -> Unit,
+    onToggleWeak: () -> Unit
 ) {
     val isKorean = isKoreanLocale()
     val kanaFont = fontStyle.toFontFamily()
@@ -314,14 +348,16 @@ private fun CardBackContent(
             isWeak = progress.needsReview,
             isBookmarked = progress.isBookmarked,
             onSpeak = onSpeak,
-            onToggleBookmark = onToggleBookmark
+            onToggleBookmark = onToggleBookmark,
+            onToggleWeak = onToggleWeak
         )
 
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = 28.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 28.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {

@@ -9,14 +9,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,9 +28,11 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,18 +42,26 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -57,11 +71,13 @@ import com.darkkaiser.kanadeck.data.catalog.KanaCatalog
 import com.darkkaiser.kanadeck.data.model.KanaFontStyle
 import com.darkkaiser.kanadeck.data.model.KanaItemWithProgress
 import com.darkkaiser.kanadeck.data.model.KanaScript
+import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.ui.common.isKoreanLocale
 import com.darkkaiser.kanadeck.ui.common.localizedChipLabel
 import com.darkkaiser.kanadeck.ui.common.localizedName
 import com.darkkaiser.kanadeck.ui.theme.BookmarkGold
 import com.darkkaiser.kanadeck.ui.theme.toFontFamily
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,8 +85,25 @@ fun KanaChartScreen(
     viewModel: KanaChartViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val listState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
+
+    val seionHeaderIndex = 0
+    val dakuonHeaderIndex = 1 + KanaCatalog.seionChartRowsOrder.size
+    val yoonHeaderIndex = dakuonHeaderIndex + 1 + KanaCatalog.dakuonChartRowsOrder.size
+
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { event ->
+            if (event is KanaChartEvent.TtsUnavailable) {
+                snackbarHostState.showSnackbar(context.getString(R.string.tts_unavailable_snackbar))
+            }
+        }
+    }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = {
@@ -84,6 +117,7 @@ fun KanaChartScreen(
                 )
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         Column(
@@ -112,9 +146,104 @@ fun KanaChartScreen(
                 }
             }
 
+            // Quick section jump chips
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 4.dp)
+            ) {
+                item {
+                    AssistChip(
+                        onClick = { coroutineScope.launch { listState.animateScrollToItem(seionHeaderIndex) } },
+                        label = { Text(stringResource(R.string.category_seion)) }
+                    )
+                }
+                item {
+                    AssistChip(
+                        onClick = { coroutineScope.launch { listState.animateScrollToItem(dakuonHeaderIndex) } },
+                        label = { Text(stringResource(R.string.category_dakuon)) }
+                    )
+                }
+                item {
+                    AssistChip(
+                        onClick = { coroutineScope.launch { listState.animateScrollToItem(yoonHeaderIndex) } },
+                        label = { Text(stringResource(R.string.category_yoon)) }
+                    )
+                }
+            }
+
+            // Status filter + legend row
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(
+                        selected = uiState.statusFilter == ReviewFilterMode.ALL,
+                        onClick = { viewModel.selectStatusFilter(ReviewFilterMode.ALL) },
+                        label = { Text(stringResource(R.string.chart_filter_all)) }
+                    )
+                    FilterChip(
+                        selected = uiState.statusFilter == ReviewFilterMode.BOOKMARKED,
+                        onClick = { viewModel.selectStatusFilter(ReviewFilterMode.BOOKMARKED) },
+                        label = { Text(stringResource(R.string.review_bookmarked)) }
+                    )
+                    FilterChip(
+                        selected = uiState.statusFilter == ReviewFilterMode.WEAK,
+                        onClick = { viewModel.selectStatusFilter(ReviewFilterMode.WEAK) },
+                        label = { Text(stringResource(R.string.review_weak)) }
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.secondary)
+                    )
+                    Text(
+                        text = stringResource(R.string.chart_legend_weak),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Star,
+                        contentDescription = null,
+                        tint = BookmarkGold,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.chart_legend_bookmarked),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // Seion section (5 columns)
@@ -134,6 +263,7 @@ fun KanaChartScreen(
                         columnCount = 5,
                         items = rowItems,
                         script = uiState.selectedScript,
+                        statusFilter = uiState.statusFilter,
                         fontStyle = uiState.fontStyle,
                         onCellClick = viewModel::onCellClicked
                     )
@@ -157,6 +287,7 @@ fun KanaChartScreen(
                         columnCount = 5,
                         items = rowItems,
                         script = uiState.selectedScript,
+                        statusFilter = uiState.statusFilter,
                         fontStyle = uiState.fontStyle,
                         onCellClick = viewModel::onCellClicked
                     )
@@ -180,6 +311,7 @@ fun KanaChartScreen(
                         columnCount = 3,
                         items = rowItems,
                         script = uiState.selectedScript,
+                        statusFilter = uiState.statusFilter,
                         fontStyle = uiState.fontStyle,
                         onCellClick = viewModel::onCellClicked
                     )
@@ -239,6 +371,7 @@ private fun KanaGridRow(
     columnCount: Int,
     items: List<KanaItemWithProgress>,
     script: KanaScript,
+    statusFilter: ReviewFilterMode,
     fontStyle: KanaFontStyle,
     onCellClick: (KanaItemWithProgress) -> Unit
 ) {
@@ -256,10 +389,16 @@ private fun KanaGridRow(
                 Spacer(modifier = Modifier.weight(1f))
             } else {
                 val displayText = cellItem.character.textFor(script)
+                val matchesFilter = when (statusFilter) {
+                    ReviewFilterMode.ALL -> true
+                    ReviewFilterMode.BOOKMARKED -> cellItem.progress.isBookmarked
+                    ReviewFilterMode.WEAK -> cellItem.progress.needsReview
+                }
                 Surface(
                     modifier = Modifier
                         .weight(1f)
-                        .height(70.dp)
+                        .heightIn(min = 70.dp)
+                        .alpha(if (matchesFilter) 1f else 0.25f)
                         .clip(RoundedCornerShape(14.dp))
                         .clickable { onCellClick(cellItem) },
                     shape = RoundedCornerShape(14.dp),
@@ -273,12 +412,12 @@ private fun KanaGridRow(
                         }
                     )
                 ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    Box(modifier = Modifier.fillMaxSize().padding(vertical = 6.dp, horizontal = 2.dp)) {
                         if (cellItem.progress.needsReview) {
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopStart)
-                                    .padding(6.dp)
+                                    .padding(4.dp)
                                     .size(7.dp)
                                     .clip(CircleShape)
                                     .background(MaterialTheme.colorScheme.secondary)
@@ -291,7 +430,7 @@ private fun KanaGridRow(
                                 tint = BookmarkGold,
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .padding(4.dp)
+                                    .padding(2.dp)
                                     .size(13.dp)
                             )
                         }
@@ -313,7 +452,9 @@ private fun KanaGridRow(
                                 },
                                 style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -467,7 +608,11 @@ private fun KanaDetailBottomSheet(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.review_bookmarked))
+                    Text(
+                        text = stringResource(
+                            if (progress.isBookmarked) R.string.chart_bookmark_remove else R.string.chart_bookmark_add
+                        )
+                    )
                 }
             }
 

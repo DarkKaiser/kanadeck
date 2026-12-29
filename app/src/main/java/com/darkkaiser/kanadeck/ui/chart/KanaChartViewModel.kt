@@ -8,18 +8,27 @@ import com.darkkaiser.kanadeck.data.model.KanaCategory
 import com.darkkaiser.kanadeck.data.model.KanaFontStyle
 import com.darkkaiser.kanadeck.data.model.KanaItemWithProgress
 import com.darkkaiser.kanadeck.data.model.KanaScript
+import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.data.repository.KanaRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+sealed interface KanaChartEvent {
+    data object TtsUnavailable : KanaChartEvent
+}
+
 data class KanaChartUiState(
     val selectedScript: KanaScript = KanaScript.HIRAGANA,
+    val statusFilter: ReviewFilterMode = ReviewFilterMode.ALL,
     val fontStyle: KanaFontStyle = KanaFontStyle.SERIF,
     val seionByRow: Map<String, List<KanaItemWithProgress>> = emptyMap(),
     val dakuonByRow: Map<String, List<KanaItemWithProgress>> = emptyMap(),
@@ -35,14 +44,19 @@ class KanaChartViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val selectedScript = MutableStateFlow(KanaScript.HIRAGANA)
+    private val statusFilter = MutableStateFlow(ReviewFilterMode.ALL)
     private val selectedCharacterId = MutableStateFlow<Int?>(null)
+
+    private val _events = MutableSharedFlow<KanaChartEvent>()
+    val events: SharedFlow<KanaChartEvent> = _events.asSharedFlow()
 
     val uiState: StateFlow<KanaChartUiState> = combine(
         kanaRepository.observeAllKanaWithProgress(),
         preferencesRepository.userPreferences,
         selectedScript,
+        statusFilter,
         selectedCharacterId
-    ) { allItems, prefs, script, detailId ->
+    ) { allItems, prefs, script, filter, detailId ->
         val seion = allItems
             .filter { it.character.category == KanaCategory.SEION }
             .groupBy { it.character.chartRowKey }
@@ -55,6 +69,7 @@ class KanaChartViewModel @Inject constructor(
 
         KanaChartUiState(
             selectedScript = script,
+            statusFilter = filter,
             fontStyle = prefs.fontStyle,
             seionByRow = seion,
             dakuonByRow = dakuon,
@@ -71,9 +86,15 @@ class KanaChartViewModel @Inject constructor(
         selectedScript.value = script
     }
 
+    fun selectStatusFilter(mode: ReviewFilterMode) {
+        statusFilter.value = mode
+    }
+
     fun onCellClicked(item: KanaItemWithProgress) {
         selectedCharacterId.value = item.character.id
-        ttsManager.speak(item.character.hiragana)
+        if (!ttsManager.speak(item.character.hiragana)) {
+            viewModelScope.launch { _events.emit(KanaChartEvent.TtsUnavailable) }
+        }
     }
 
     fun dismissDetail() {
@@ -81,7 +102,9 @@ class KanaChartViewModel @Inject constructor(
     }
 
     fun speak(item: KanaItemWithProgress) {
-        ttsManager.speak(item.character.hiragana)
+        if (!ttsManager.speak(item.character.hiragana)) {
+            viewModelScope.launch { _events.emit(KanaChartEvent.TtsUnavailable) }
+        }
     }
 
     fun toggleBookmark(characterId: Int) {

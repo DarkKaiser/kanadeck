@@ -29,6 +29,7 @@ import javax.inject.Inject
 
 sealed interface FlashcardEvent {
     data object RoundCompleted : FlashcardEvent
+    data object DeckShuffled : FlashcardEvent
     data object TtsUnavailable : FlashcardEvent
 }
 
@@ -227,6 +228,11 @@ class FlashcardViewModel @Inject constructor(
                 isFlipped = false
             )
         }
+        if (newDeck.isNotEmpty()) {
+            viewModelScope.launch {
+                _events.emit(FlashcardEvent.DeckShuffled)
+            }
+        }
         if (state.autoPlayTts) {
             newDeck.firstOrNull()?.let { ttsManager.speak(it.character.hiragana) }
         }
@@ -247,6 +253,19 @@ class FlashcardViewModel @Inject constructor(
         viewModelScope.launch {
             kanaRepository.toggleBookmark(card.character.id)
         }
+    }
+
+    fun toggleCurrentWeakFlag() {
+        val card = _uiState.value.currentCard ?: return
+        viewModelScope.launch {
+            kanaRepository.toggleWeakFlag(card.character.id)
+        }
+    }
+
+    fun countCardsForFilter(filter: StudyFilter): Int {
+        val scriptsCount = filter.enabledScripts().size
+        if (scriptsCount == 0) return 0
+        return deckGenerator.filterCharacters(latestAllItems, filter).size * scriptsCount
     }
 
     fun updateStudyFilter(filter: StudyFilter) {

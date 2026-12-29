@@ -13,17 +13,27 @@ import com.darkkaiser.kanadeck.data.model.QuizSource
 import com.darkkaiser.kanadeck.data.model.QuizType
 import com.darkkaiser.kanadeck.data.model.StudyFilter
 import com.darkkaiser.kanadeck.data.repository.KanaRepository
+import com.darkkaiser.kanadeck.domain.FlashcardDeckGenerator
 import com.darkkaiser.kanadeck.domain.QuizGenerator
 import com.darkkaiser.kanadeck.domain.QuizQuestion
 import com.darkkaiser.kanadeck.util.HapticFeedbackHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+sealed interface QuizEvent {
+    data object TtsUnavailable : QuizEvent
+}
 
 enum class QuizPhase {
     SETUP,
@@ -36,12 +46,14 @@ data class QuizUiState(
     val selectedQuizType: QuizType = QuizType.KANA_TO_READING,
     val selectedSource: QuizSource = QuizSource.CURRENT_FILTER,
     val selectedQuestionCount: Int? = 10,
+    val studyFilter: StudyFilter = StudyFilter(),
     val currentFilterCount: Int = 0,
     val weakCount: Int = 0,
     val bookmarkedCount: Int = 0,
     val ttsStatus: TtsStatus = TtsStatus.INITIALIZING,
     val fontStyle: KanaFontStyle = KanaFontStyle.SERIF,
     val vibrateEnabled: Boolean = true,
+    val autoAdvanceOnCorrect: Boolean = false,
     val questions: List<QuizQuestion> = emptyList(),
     val currentQuestionIndex: Int = 0,
     val selectedOptionIndex: Int? = null,
@@ -55,12 +67,18 @@ data class QuizUiState(
     val isLastQuestion: Boolean
         get() = questions.isNotEmpty() && currentQuestionIndex == questions.lastIndex
 
+    val scriptMultiplier: Int
+        get() = studyFilter.enabledScripts().size.coerceAtLeast(1)
+
     val selectedPoolCount: Int
         get() = when (selectedSource) {
             QuizSource.CURRENT_FILTER -> currentFilterCount
             QuizSource.WEAK_ONLY -> weakCount
             QuizSource.BOOKMARKED_ONLY -> bookmarkedCount
         }
+
+    val selectedPoolQuestionCount: Int
+        get() = selectedPoolCount * scriptMultiplier
 
     val canStartQuiz: Boolean
         get() = selectedPoolCount > 0 &&
@@ -74,6 +92,7 @@ data class QuizUiState(
 class QuizViewModel @Inject constructor(
     private val kanaRepository: KanaRepository,
     private val preferencesRepository: UserPreferencesRepository,
+    private val deckGenerator: FlashcardDeckGenerator,
     private val quizGenerator: QuizGenerator,
     private val ttsManager: JapaneseTtsManager,
     private val hapticFeedbackHelper: HapticFeedbackHelper
@@ -82,8 +101,12 @@ class QuizViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(QuizUiState())
     val uiState: StateFlow<QuizUiState> = _uiState.asStateFlow()
 
+    private val _events = MutableSharedFlow<QuizEvent>()
+    val events: SharedFlow<QuizEvent> = _events.asSharedFlow()
+
     private var latestAllItems: List<KanaItemWithProgress> = emptyList()
     private var latestStudyFilter: StudyFilter = StudyFilter()
+    private var autoAdvanceJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -108,12 +131,14 @@ class QuizViewModel @Inject constructor(
 
                 _uiState.update { state ->
                     state.copy(
+                        studyFilter = prefs.studyFilter,
                         currentFilterCount = currentFilterCount,
                         weakCount = weakCount,
                         bookmarkedCount = bookmarkedCount,
                         ttsStatus = ttsStatus,
                         fontStyle = prefs.fontStyle,
                         vibrateEnabled = prefs.vibrateOnCardChange,
+                        autoAdvanceOnCorrect = prefs.autoAdvanceQuizOnCorrect,
                         progressMap = progressMap
                     )
                 }
@@ -133,7 +158,26 @@ class QuizViewModel @Inject constructor(
         _uiState.update { it.copy(selectedQuestionCount = count) }
     }
 
+    fun setAutoAdvanceOnCorrect(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setAutoAdvanceQuizOnCorrect(enabled)
+        }
+    }
+
+    fun updateStudyFilter(filter: StudyFilter) {
+        viewModelScope.launch {
+            preferencesRepository.updateStudyFilter(filter)
+        }
+    }
+
+    fun countCardsForFilter(filter: StudyFilter): Int {
+        val scriptsCount = filter.enabledScripts().size
+        if (scriptsCount == 0) return 0
+        return deckGenerator.filterCharacters(latestAllItems, filter).size * scriptsCount
+    }
+
     fun startQuiz(customCharacterIds: Set<Int>? = null) {
+        autoAdvanceJob?.cancel()
         val state = _uiState.value
         if (customCharacterIds == null && !state.canStartQuiz) return
         if (state.selectedQuizType == QuizType.LISTENING_TO_KANA && state.ttsStatus != TtsStatus.READY) return
@@ -198,9 +242,18 @@ class QuizViewModel @Inject constructor(
                 isCorrect = option.isCorrect
             )
         }
+
+        if (option.isCorrect && state.autoAdvanceOnCorrect) {
+            autoAdvanceJob?.cancel()
+            autoAdvanceJob = viewModelScope.launch {
+                delay(700L)
+                nextQuestion()
+            }
+        }
     }
 
     fun nextQuestion() {
+        autoAdvanceJob?.cancel()
         val state = _uiState.value
         if (state.phase != QuizPhase.IN_PROGRESS) return
 
@@ -223,11 +276,17 @@ class QuizViewModel @Inject constructor(
 
     fun speakCurrentQuestion() {
         val question = _uiState.value.currentQuestion ?: return
-        ttsManager.speak(question.target.hiragana)
+        val spoken = ttsManager.speak(question.target.hiragana)
+        if (!spoken) {
+            viewModelScope.launch { _events.emit(QuizEvent.TtsUnavailable) }
+        }
     }
 
     fun speakCharacter(character: KanaCharacter) {
-        ttsManager.speak(character.hiragana)
+        val spoken = ttsManager.speak(character.hiragana)
+        if (!spoken) {
+            viewModelScope.launch { _events.emit(QuizEvent.TtsUnavailable) }
+        }
     }
 
     fun toggleBookmark(characterId: Int) {
@@ -243,6 +302,7 @@ class QuizViewModel @Inject constructor(
     }
 
     fun resetToSetup() {
+        autoAdvanceJob?.cancel()
         ttsManager.stop()
         _uiState.update {
             it.copy(

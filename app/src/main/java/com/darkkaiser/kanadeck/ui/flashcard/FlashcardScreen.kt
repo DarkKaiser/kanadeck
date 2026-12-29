@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,6 +39,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -68,6 +70,7 @@ fun FlashcardScreen(
         viewModel.events.collect { event ->
             val message = when (event) {
                 FlashcardEvent.RoundCompleted -> context.getString(R.string.round_completed_snackbar)
+                FlashcardEvent.DeckShuffled -> context.getString(R.string.action_shuffled_snackbar)
                 FlashcardEvent.TtsUnavailable -> context.getString(R.string.tts_unavailable_snackbar)
             }
             snackbarHostState.showSnackbar(message)
@@ -75,6 +78,7 @@ fun FlashcardScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = {
@@ -153,21 +157,25 @@ fun FlashcardScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                FlipKanaCard(
-                    card = currentCard,
-                    progress = uiState.currentProgress ?: KanaProgress(currentCard.character.id),
-                    isFlipped = uiState.isFlipped,
-                    alwaysShowReading = uiState.alwaysShowReading,
-                    fontStyle = uiState.fontStyle,
-                    onFlip = viewModel::toggleFlip,
-                    onSwipeNext = viewModel::nextCard,
-                    onSwipePrevious = viewModel::previousCard,
-                    onSpeak = viewModel::speakCurrentCard,
-                    onToggleBookmark = viewModel::toggleCurrentBookmark,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                )
+                key(currentCard.key) {
+                    FlipKanaCard(
+                        card = currentCard,
+                        progress = uiState.currentProgress ?: KanaProgress(currentCard.character.id),
+                        isFlipped = uiState.isFlipped,
+                        alwaysShowReading = uiState.alwaysShowReading,
+                        fontStyle = uiState.fontStyle,
+                        canSwipePrevious = uiState.canGoPrevious,
+                        onFlip = viewModel::toggleFlip,
+                        onSwipeNext = viewModel::nextCard,
+                        onSwipePrevious = viewModel::previousCard,
+                        onSpeak = viewModel::speakCurrentCard,
+                        onToggleBookmark = viewModel::toggleCurrentBookmark,
+                        onToggleWeak = viewModel::toggleCurrentWeakFlag,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(18.dp))
 
@@ -229,6 +237,7 @@ fun FlashcardScreen(
             currentFilter = uiState.studyFilter,
             bookmarkedCount = uiState.bookmarkedCount,
             weakCount = uiState.weakCount,
+            previewCardCount = viewModel::countCardsForFilter,
             onApply = viewModel::updateStudyFilter,
             onDismiss = { showFilterSheet = false }
         )
