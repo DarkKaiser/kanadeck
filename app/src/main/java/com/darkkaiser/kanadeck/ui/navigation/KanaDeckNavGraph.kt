@@ -85,6 +85,9 @@ fun KanaDeckApp() {
                         NavigationBarItem(
                             selected = selected,
                             onClick = {
+                                if (destination == TopLevelDestination.FLASHCARD && !selected) {
+                                    flashcardRefreshTrigger++
+                                }
                                 navController.navigate(destination.route) {
                                     popUpTo(navController.graph.findStartDestination().id) {
                                         saveState = true

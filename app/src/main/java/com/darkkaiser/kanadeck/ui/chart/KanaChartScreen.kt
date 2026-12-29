@@ -150,13 +150,6 @@ fun KanaChartScreen(
         focusManager.clearFocus()
     }
 
-    LaunchedEffect(isSearchActive, pendingSearchFocus) {
-        if (isSearchActive && pendingSearchFocus && viewModel.detailState.value == null) {
-            pendingSearchFocus = false
-            searchFocusRequester.requestFocus()
-        }
-    }
-
     // 일반 모드(!isFiltered) LazyColumn 인덱스:
     // 0: script_selector, 1: status_filter, 2: section_jump_bar, 3: progress_and_actions, 4: header_seion
     val seionHeaderIndex = 4
@@ -388,6 +381,12 @@ fun KanaChartScreen(
                 (cellWidth3Col < 72f || fontScale > 1.2f)
             Column(modifier = Modifier.fillMaxSize()) {
                 if (isSearchActive) {
+                    LaunchedEffect(pendingSearchFocus) {
+                        if (pendingSearchFocus && viewModel.detailState.value == null) {
+                            pendingSearchFocus = false
+                            runCatching { searchFocusRequester.requestFocus() }
+                        }
+                    }
                     OutlinedTextField(
                         value = uiState.searchQuery,
                         onValueChange = viewModel::updateSearchQuery,

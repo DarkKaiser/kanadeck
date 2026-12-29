@@ -38,6 +38,7 @@ class JapaneseTtsManager @Inject constructor(
     private val initExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "kanadeck-tts-init").apply { isDaemon = true }
     }
+    @Volatile
     private var initGeneration: Long = 0L
     private var pendingInitStatus: Int? = null
     @Volatile
@@ -45,8 +46,10 @@ class JapaneseTtsManager @Inject constructor(
     private val pendingUtterances = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
 
     init {
-        synchronized(initLock) {
-            initializeLocked()
+        initExecutor.execute {
+            synchronized(initLock) {
+                initializeLocked()
+            }
         }
     }
 
@@ -66,7 +69,7 @@ class JapaneseTtsManager @Inject constructor(
                             pendingInitStatus = initStatus
                             return@synchronized
                         }
-                        handleInitResultLocked(engine, initStatus)
+                        handleInitResultLocked(engine, initStatus, generation)
                     }
                 }
             }
@@ -77,7 +80,7 @@ class JapaneseTtsManager @Inject constructor(
                 initExecutor.execute {
                     synchronized(initLock) {
                         if (generation == initGeneration && tts === newEngine) {
-                            handleInitResultLocked(newEngine, deferredStatus)
+                            handleInitResultLocked(newEngine, deferredStatus, generation)
                         }
                     }
                 }
@@ -100,7 +103,7 @@ class JapaneseTtsManager @Inject constructor(
         }
     }
 
-    private fun handleInitResultLocked(engine: TextToSpeech, initStatus: Int) {
+    private fun handleInitResultLocked(engine: TextToSpeech, initStatus: Int, generation: Long) {
         if (initStatus != TextToSpeech.SUCCESS) {
             releaseEngineLocked(engine)
             _status.value = TtsStatus.ERROR
@@ -142,7 +145,13 @@ class JapaneseTtsManager @Inject constructor(
                                 if (errorCode == TextToSpeech.ERROR_SERVICE ||
                                     errorCode == TextToSpeech.ERROR_NOT_INSTALLED_YET
                                 ) {
-                                    _status.value = TtsStatus.ERROR
+                                    initExecutor.execute {
+                                        synchronized(initLock) {
+                                            if (generation == initGeneration && tts === engine) {
+                                                _status.value = TtsStatus.ERROR
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -178,20 +187,26 @@ class JapaneseTtsManager @Inject constructor(
         if (!pendingReinitOnResume && elapsedSinceLastAttempt < REINIT_COOLDOWN_MS) {
             return
         }
-        synchronized(initLock) {
-            val recheck = _status.value
-            if (recheck == TtsStatus.READY || recheck == TtsStatus.INITIALIZING) {
-                pendingReinitOnResume = false
-                return
+        initExecutor.execute {
+            synchronized(initLock) {
+                reinitializeIfNeededLocked()
             }
-            val nowElapsed = SystemClock.elapsedRealtime()
-            if (!pendingReinitOnResume && nowElapsed - lastInitAttemptElapsedMs < REINIT_COOLDOWN_MS) {
-                return
-            }
-            pendingReinitOnResume = false
-            tts?.let { releaseEngineLocked(it) }
-            initializeLocked()
         }
+    }
+
+    private fun reinitializeIfNeededLocked() {
+        val recheck = _status.value
+        if (recheck == TtsStatus.READY || recheck == TtsStatus.INITIALIZING) {
+            pendingReinitOnResume = false
+            return
+        }
+        val nowElapsed = SystemClock.elapsedRealtime()
+        if (!pendingReinitOnResume && nowElapsed - lastInitAttemptElapsedMs < REINIT_COOLDOWN_MS) {
+            return
+        }
+        pendingReinitOnResume = false
+        tts?.let { releaseEngineLocked(it) }
+        initializeLocked()
     }
 
     /**
@@ -199,11 +214,13 @@ class JapaneseTtsManager @Inject constructor(
      */
     fun forceReinitialize() {
         if (_status.value == TtsStatus.INITIALIZING) return
-        synchronized(initLock) {
-            if (_status.value == TtsStatus.INITIALIZING) return
-            pendingReinitOnResume = false
-            tts?.let { releaseEngineLocked(it) }
-            initializeLocked()
+        initExecutor.execute {
+            synchronized(initLock) {
+                if (_status.value == TtsStatus.INITIALIZING) return@synchronized
+                pendingReinitOnResume = false
+                tts?.let { releaseEngineLocked(it) }
+                initializeLocked()
+            }
         }
     }
 
@@ -223,6 +240,7 @@ class JapaneseTtsManager @Inject constructor(
     private fun speakInternal(text: String, trackCompletion: Boolean): String? {
         if (_status.value != TtsStatus.READY) return null
         val engine = tts ?: return null
+        val generation = initGeneration
         completeAllPendingUtterances()
         val utteranceId = "kanadeck_${System.nanoTime()}"
         if (trackCompletion) {
@@ -237,8 +255,14 @@ class JapaneseTtsManager @Inject constructor(
         if (trackCompletion) {
             pendingUtterances.remove(utteranceId)?.complete(Unit)
         }
-        _status.value = TtsStatus.ERROR
-        reinitializeIfNeeded()
+        initExecutor.execute {
+            synchronized(initLock) {
+                if (generation == initGeneration && tts === engine) {
+                    _status.value = TtsStatus.ERROR
+                    reinitializeIfNeededLocked()
+                }
+            }
+        }
         return null
     }
 
@@ -272,12 +296,14 @@ class JapaneseTtsManager @Inject constructor(
 
     fun shutdown() {
         completeAllPendingUtterances()
-        synchronized(initLock) {
-            initGeneration++
-            pendingInitStatus = null
-            runCatching { tts?.stop() }
-            runCatching { tts?.shutdown() }
-            tts = null
+        initExecutor.execute {
+            synchronized(initLock) {
+                initGeneration++
+                pendingInitStatus = null
+                runCatching { tts?.stop() }
+                runCatching { tts?.shutdown() }
+                tts = null
+            }
         }
     }
 }

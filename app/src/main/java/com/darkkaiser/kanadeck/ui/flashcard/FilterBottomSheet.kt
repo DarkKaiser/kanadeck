@@ -89,7 +89,23 @@ fun FilterBottomSheet(
                     text = stringResource(R.string.filter_sheet_title),
                     style = MaterialTheme.typography.titleLarge
                 )
-                TextButton(onClick = { draft = StudyFilter() }) {
+                TextButton(
+                    onClick = {
+                        draft = if (showCategoryAndRowSections) {
+                            StudyFilter()
+                        } else {
+                            currentFilter.copy(
+                                includeHiragana = true,
+                                includeKatakana = true,
+                                reviewFilterMode = if (showReviewModeSection) {
+                                    ReviewFilterMode.ALL
+                                } else {
+                                    draft.reviewFilterMode
+                                }
+                            )
+                        }
+                    }
+                ) {
                     Text(text = stringResource(R.string.reset))
                 }
             }

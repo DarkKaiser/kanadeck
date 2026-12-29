@@ -88,8 +88,8 @@ fun FlashcardScreen(
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(refreshTrigger) {
-        viewModel.refreshDeckIfNeeded()
         if (refreshTrigger > 0) {
+            viewModel.refreshDeckIfNeeded()
             onRefreshTriggerConsumed()
         }
     }
