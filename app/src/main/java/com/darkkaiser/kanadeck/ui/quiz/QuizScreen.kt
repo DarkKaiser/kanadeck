@@ -70,6 +70,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -99,12 +100,13 @@ import com.darkkaiser.kanadeck.data.model.QuizType
 import com.darkkaiser.kanadeck.data.model.StudyFilter
 import com.darkkaiser.kanadeck.domain.QuizOption
 import com.darkkaiser.kanadeck.domain.QuizQuestion
+import com.darkkaiser.kanadeck.ui.common.ObserveAsEvents
 import com.darkkaiser.kanadeck.ui.common.isKoreanLocale
 import com.darkkaiser.kanadeck.ui.common.openTtsSettings
 import com.darkkaiser.kanadeck.ui.flashcard.FilterBottomSheet
 import com.darkkaiser.kanadeck.ui.theme.BookmarkGold
 import com.darkkaiser.kanadeck.ui.theme.toFontFamily
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -117,6 +119,7 @@ fun QuizScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
     var showExitDialog by rememberSaveable { mutableStateOf(false) }
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
@@ -152,11 +155,11 @@ fun QuizScreen(
         viewModel.resetToSetup()
     }
 
-    LaunchedEffect(Unit) {
-        viewModel.events.collectLatest { event ->
-            snackbarHostState.currentSnackbarData?.dismiss()
-            when (event) {
-                QuizEvent.TtsUnavailable -> {
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            QuizEvent.TtsUnavailable -> {
+                coroutineScope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
                     val result = snackbarHostState.showSnackbar(
                         message = context.getString(R.string.tts_unavailable_snackbar),
                         actionLabel = context.getString(R.string.quiz_open_tts_settings)
@@ -165,8 +168,8 @@ fun QuizScreen(
                         openTtsSettings(context)
                     }
                 }
-                QuizEvent.NavigateToFlashcard -> onNavigateToFlashcard()
             }
+            QuizEvent.NavigateToFlashcard -> onNavigateToFlashcard()
         }
     }
 

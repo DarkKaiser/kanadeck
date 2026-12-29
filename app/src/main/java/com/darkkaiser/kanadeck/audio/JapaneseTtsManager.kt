@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -34,6 +35,9 @@ class JapaneseTtsManager @Inject constructor(
     @Volatile
     private var speechRate: Float = 0.92f
     private val initLock = Any()
+    private val initExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "kanadeck-tts-init").apply { isDaemon = true }
+    }
     private var initGeneration: Long = 0L
     private var pendingInitStatus: Int? = null
     @Volatile
@@ -53,22 +57,30 @@ class JapaneseTtsManager @Inject constructor(
         _status.value = TtsStatus.INITIALIZING
         runCatching {
             val newEngine = TextToSpeech(context) { initStatus ->
-                synchronized(initLock) {
-                    if (generation != initGeneration) return@synchronized
-                    val engine = tts
-                    if (engine == null) {
-                        // 생성자 반환 전 동기 콜백이 먼저 호출된 경우 결과만 보류
-                        pendingInitStatus = initStatus
-                        return@synchronized
+                initExecutor.execute {
+                    synchronized(initLock) {
+                        if (generation != initGeneration) return@synchronized
+                        val engine = tts
+                        if (engine == null) {
+                            // 생성자 반환 전 콜백이 먼저 호출된 경우 결과만 보류
+                            pendingInitStatus = initStatus
+                            return@synchronized
+                        }
+                        handleInitResultLocked(engine, initStatus)
                     }
-                    handleInitResultLocked(engine, initStatus)
                 }
             }
             tts = newEngine
             val deferredStatus = pendingInitStatus
             if (deferredStatus != null && generation == initGeneration) {
                 pendingInitStatus = null
-                handleInitResultLocked(newEngine, deferredStatus)
+                initExecutor.execute {
+                    synchronized(initLock) {
+                        if (generation == initGeneration && tts === newEngine) {
+                            handleInitResultLocked(newEngine, deferredStatus)
+                        }
+                    }
+                }
             }
         }.onFailure {
             tts = null
@@ -127,6 +139,11 @@ class JapaneseTtsManager @Inject constructor(
 
                             override fun onError(utteranceId: String?, errorCode: Int) {
                                 completeUtterance(utteranceId)
+                                if (errorCode == TextToSpeech.ERROR_SERVICE ||
+                                    errorCode == TextToSpeech.ERROR_NOT_INSTALLED_YET
+                                ) {
+                                    _status.value = TtsStatus.ERROR
+                                }
                             }
                         }
                     )
@@ -181,6 +198,7 @@ class JapaneseTtsManager @Inject constructor(
      * 사용자가 수동으로 TTS 엔진 상태를 다시 확인할 때 즉시 재초기화합니다.
      */
     fun forceReinitialize() {
+        if (_status.value == TtsStatus.INITIALIZING) return
         synchronized(initLock) {
             if (_status.value == TtsStatus.INITIALIZING) return
             pendingReinitOnResume = false
@@ -219,6 +237,8 @@ class JapaneseTtsManager @Inject constructor(
         if (trackCompletion) {
             pendingUtterances.remove(utteranceId)?.complete(Unit)
         }
+        _status.value = TtsStatus.ERROR
+        reinitializeIfNeeded()
         return null
     }
 

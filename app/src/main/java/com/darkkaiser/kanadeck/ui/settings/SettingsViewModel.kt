@@ -11,12 +11,11 @@ import com.darkkaiser.kanadeck.data.model.TtsSpeechRate
 import com.darkkaiser.kanadeck.data.model.UserPreferences
 import com.darkkaiser.kanadeck.data.repository.KanaRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -42,11 +41,8 @@ class SettingsViewModel @Inject constructor(
             initialValue = UserPreferences()
         )
 
-    private val _events = MutableSharedFlow<SettingsEvent>(
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
-    val events: SharedFlow<SettingsEvent> = _events.asSharedFlow()
+    private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
+    val events: Flow<SettingsEvent> = _events.receiveAsFlow()
 
     fun setAlwaysShowReading(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setAlwaysShowReading(enabled) }
@@ -76,7 +72,7 @@ class SettingsViewModel @Inject constructor(
     fun testTtsVoice() {
         val spoken = ttsManager.speak("あ、い、う")
         if (!spoken) {
-            viewModelScope.launch { _events.emit(SettingsEvent.TtsUnavailable) }
+            viewModelScope.launch { _events.send(SettingsEvent.TtsUnavailable) }
         }
     }
 
@@ -91,14 +87,14 @@ class SettingsViewModel @Inject constructor(
     fun clearStudyStats() {
         viewModelScope.launch {
             kanaRepository.clearStudyStats()
-            _events.emit(SettingsEvent.DataCleared)
+            _events.send(SettingsEvent.DataCleared)
         }
     }
 
     fun clearBookmarks() {
         viewModelScope.launch {
             kanaRepository.clearBookmarks()
-            _events.emit(SettingsEvent.DataCleared)
+            _events.send(SettingsEvent.DataCleared)
         }
     }
 }

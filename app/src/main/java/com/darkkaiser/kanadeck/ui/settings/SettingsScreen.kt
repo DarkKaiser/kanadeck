@@ -44,7 +44,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,9 +66,9 @@ import com.darkkaiser.kanadeck.audio.TtsStatus
 import com.darkkaiser.kanadeck.data.model.KanaFontStyle
 import com.darkkaiser.kanadeck.data.model.ThemeMode
 import com.darkkaiser.kanadeck.data.model.TtsSpeechRate
+import com.darkkaiser.kanadeck.ui.common.ObserveAsEvents
 import com.darkkaiser.kanadeck.ui.common.openTtsSettings
 import com.darkkaiser.kanadeck.ui.theme.toFontFamily
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 private enum class ClearDialogType {
@@ -93,8 +92,8 @@ fun SettingsScreen(
         onDispose { viewModel.stopTts() }
     }
 
-    LaunchedEffect(Unit) {
-        viewModel.events.collectLatest { event ->
+    ObserveAsEvents(viewModel.events) { event ->
+        coroutineScope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             when (event) {
                 SettingsEvent.DataCleared -> {

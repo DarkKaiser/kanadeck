@@ -106,13 +106,13 @@ import com.darkkaiser.kanadeck.data.model.ChartDisplayMode
 import com.darkkaiser.kanadeck.data.model.KanaFontStyle
 import com.darkkaiser.kanadeck.data.model.KanaItemWithProgress
 import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
+import com.darkkaiser.kanadeck.ui.common.ObserveAsEvents
 import com.darkkaiser.kanadeck.ui.common.isKoreanLocale
 import com.darkkaiser.kanadeck.ui.common.localizedChipLabel
 import com.darkkaiser.kanadeck.ui.common.localizedName
 import com.darkkaiser.kanadeck.ui.common.openTtsSettings
 import com.darkkaiser.kanadeck.ui.theme.BookmarkGold
 import com.darkkaiser.kanadeck.ui.theme.toFontFamily
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
@@ -227,11 +227,11 @@ fun KanaChartScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        viewModel.events.collectLatest { event ->
-            snackbarHostState.currentSnackbarData?.dismiss()
-            when (event) {
-                KanaChartEvent.TtsUnavailable -> {
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            KanaChartEvent.TtsUnavailable -> {
+                coroutineScope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
                     val result = snackbarHostState.showSnackbar(
                         message = context.getString(R.string.tts_unavailable_snackbar),
                         actionLabel = context.getString(R.string.quiz_open_tts_settings)
@@ -240,9 +240,9 @@ fun KanaChartScreen(
                         openTtsSettings(context)
                     }
                 }
-                KanaChartEvent.NavigateToFlashcard -> onNavigateToFlashcard()
-                KanaChartEvent.NavigateToQuiz -> onNavigateToQuiz()
             }
+            KanaChartEvent.NavigateToFlashcard -> onNavigateToFlashcard()
+            KanaChartEvent.NavigateToQuiz -> onNavigateToQuiz()
         }
     }
 

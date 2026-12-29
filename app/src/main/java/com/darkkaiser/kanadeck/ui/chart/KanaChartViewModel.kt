@@ -14,15 +14,14 @@ import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.data.repository.KanaRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -112,11 +111,8 @@ class KanaChartViewModel @Inject constructor(
 
     private var navigationJob: Job? = null
 
-    private val _events = MutableSharedFlow<KanaChartEvent>(
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
-    val events: SharedFlow<KanaChartEvent> = _events.asSharedFlow()
+    private val _events = Channel<KanaChartEvent>(Channel.BUFFERED)
+    val events: Flow<KanaChartEvent> = _events.receiveAsFlow()
 
     private val chartDataFlow = combine(
         kanaRepository.observeAllKanaWithProgress(),
@@ -246,10 +242,16 @@ class KanaChartViewModel @Inject constructor(
     }
 
     fun onCellClicked(item: KanaItemWithProgress) {
-        savedStateHandle[KEY_DETAIL_NAV_IDS] = uiState.value.filteredOrderedIds.toIntArray()
+        val state = uiState.value
+        val navIds = if (item.character.id in state.filteredOrderedIds) {
+            state.filteredOrderedIds
+        } else {
+            state.allItems.map { it.character.id }
+        }
+        savedStateHandle[KEY_DETAIL_NAV_IDS] = navIds.toIntArray()
         savedStateHandle[KEY_SELECTED_CHARACTER_ID] = item.character.id
         if (!ttsManager.speak(item.character.hiragana)) {
-            viewModelScope.launch { _events.emit(KanaChartEvent.TtsUnavailable) }
+            viewModelScope.launch { _events.send(KanaChartEvent.TtsUnavailable) }
         }
     }
 
@@ -263,7 +265,7 @@ class KanaChartViewModel @Inject constructor(
         val target = uiState.value.allItems.firstOrNull { it.character.id == targetId } ?: return
         savedStateHandle[KEY_SELECTED_CHARACTER_ID] = target.character.id
         if (!ttsManager.speak(target.character.hiragana)) {
-            viewModelScope.launch { _events.emit(KanaChartEvent.TtsUnavailable) }
+            viewModelScope.launch { _events.send(KanaChartEvent.TtsUnavailable) }
         }
     }
 
@@ -274,7 +276,7 @@ class KanaChartViewModel @Inject constructor(
 
     fun speak(item: KanaItemWithProgress) {
         if (!ttsManager.speak(item.character.hiragana)) {
-            viewModelScope.launch { _events.emit(KanaChartEvent.TtsUnavailable) }
+            viewModelScope.launch { _events.send(KanaChartEvent.TtsUnavailable) }
         }
     }
 
@@ -311,7 +313,7 @@ class KanaChartViewModel @Inject constructor(
             } else {
                 preferencesRepository.setReviewFilterMode(mode)
             }
-            _events.emit(KanaChartEvent.NavigateToFlashcard)
+            _events.send(KanaChartEvent.NavigateToFlashcard)
         }
     }
 
@@ -324,7 +326,7 @@ class KanaChartViewModel @Inject constructor(
         }
         navigationJob = viewModelScope.launch {
             preferencesRepository.setLastQuizSource(source)
-            _events.emit(KanaChartEvent.NavigateToQuiz)
+            _events.send(KanaChartEvent.NavigateToQuiz)
         }
     }
 }

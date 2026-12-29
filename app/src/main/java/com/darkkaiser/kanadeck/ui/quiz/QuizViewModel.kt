@@ -25,15 +25,14 @@ import com.darkkaiser.kanadeck.domain.QuizQuestion
 import com.darkkaiser.kanadeck.util.HapticFeedbackHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -132,11 +131,8 @@ class QuizViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(restoreInitialState())
     val uiState: StateFlow<QuizUiState> = _uiState.asStateFlow()
 
-    private val _events = MutableSharedFlow<QuizEvent>(
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
-    val events: SharedFlow<QuizEvent> = _events.asSharedFlow()
+    private val _events = Channel<QuizEvent>(Channel.BUFFERED)
+    val events: Flow<QuizEvent> = _events.receiveAsFlow()
 
     private var latestAllItems: List<KanaItemWithProgress> = emptyList()
     private var latestStudyFilter: StudyFilter = StudyFilter()
@@ -284,21 +280,18 @@ class QuizViewModel @Inject constructor(
     }
 
     fun selectQuizType(type: QuizType) {
-        _uiState.update { it.copy(selectedQuizType = type) }
         viewModelScope.launch {
             preferencesRepository.setLastQuizType(type)
         }
     }
 
     fun selectSource(source: QuizSource) {
-        _uiState.update { it.copy(selectedSource = source) }
         viewModelScope.launch {
             preferencesRepository.setLastQuizSource(source)
         }
     }
 
     fun selectQuestionCount(count: Int?) {
-        _uiState.update { it.copy(selectedQuestionCount = count) }
         viewModelScope.launch {
             preferencesRepository.setLastQuizQuestionCount(count)
         }
@@ -313,7 +306,7 @@ class QuizViewModel @Inject constructor(
             if (enabled) {
                 val status = ttsManager.status.value
                 if (status != TtsStatus.READY && status != TtsStatus.INITIALIZING) {
-                    _events.emit(QuizEvent.TtsUnavailable)
+                    _events.send(QuizEvent.TtsUnavailable)
                 }
             }
         }
@@ -353,7 +346,7 @@ class QuizViewModel @Inject constructor(
         if (customCharacterIds == null && !state.canStartQuiz) return
         if (state.selectedQuizType == QuizType.LISTENING_TO_KANA && state.ttsStatus != TtsStatus.READY) {
             if (state.ttsStatus != TtsStatus.INITIALIZING) {
-                viewModelScope.launch { _events.emit(QuizEvent.TtsUnavailable) }
+                viewModelScope.launch { _events.send(QuizEvent.TtsUnavailable) }
             }
             return
         }
@@ -383,7 +376,7 @@ class QuizViewModel @Inject constructor(
         if (state.selectedQuizType == QuizType.LISTENING_TO_KANA &&
             !ttsManager.speak(questions.first().target.hiragana)
         ) {
-            viewModelScope.launch { _events.emit(QuizEvent.TtsUnavailable) }
+            viewModelScope.launch { _events.send(QuizEvent.TtsUnavailable) }
         }
     }
 
@@ -478,7 +471,7 @@ class QuizViewModel @Inject constructor(
                 nextQuestion.quizType == QuizType.LISTENING_TO_KANA &&
                 !ttsManager.speak(nextQuestion.target.hiragana)
             ) {
-                viewModelScope.launch { _events.emit(QuizEvent.TtsUnavailable) }
+                viewModelScope.launch { _events.send(QuizEvent.TtsUnavailable) }
             }
         }
     }
@@ -488,14 +481,14 @@ class QuizViewModel @Inject constructor(
         val question = _uiState.value.currentQuestion ?: return
         val spoken = ttsManager.speak(question.target.hiragana)
         if (!spoken) {
-            viewModelScope.launch { _events.emit(QuizEvent.TtsUnavailable) }
+            viewModelScope.launch { _events.send(QuizEvent.TtsUnavailable) }
         }
     }
 
     fun speakCharacter(character: KanaCharacter) {
         val spoken = ttsManager.speak(character.hiragana)
         if (!spoken) {
-            viewModelScope.launch { _events.emit(QuizEvent.TtsUnavailable) }
+            viewModelScope.launch { _events.send(QuizEvent.TtsUnavailable) }
         }
     }
 
@@ -516,7 +509,7 @@ class QuizViewModel @Inject constructor(
         if (navigationJob?.isActive == true) return
         navigationJob = viewModelScope.launch {
             preferencesRepository.setReviewFilterMode(ReviewFilterMode.WEAK)
-            _events.emit(QuizEvent.NavigateToFlashcard)
+            _events.send(QuizEvent.NavigateToFlashcard)
         }
     }
 

@@ -2,7 +2,9 @@ package com.darkkaiser.kanadeck.di
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -16,7 +18,8 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 private val Context.kanaDeckDataStore: DataStore<Preferences> by preferencesDataStore(
-    name = "kanadeck_preferences"
+    name = "kanadeck_preferences",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
 )
 
 @Module

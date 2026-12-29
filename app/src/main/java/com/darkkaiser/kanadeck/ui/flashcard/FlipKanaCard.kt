@@ -123,6 +123,8 @@ fun FlipKanaCard(
 
     val currentOnSwipeNext by rememberUpdatedState(onSwipeNext)
     val currentOnSwipePrevious by rememberUpdatedState(onSwipePrevious)
+    val currentCanSwipePrevious by rememberUpdatedState(canSwipePrevious)
+    val currentVibrateOnSwipe by rememberUpdatedState(vibrateOnSwipe)
 
     val swipeThresholdPx = with(density) { 96.dp.toPx() }
     val minFlingDistancePx = with(density) { 36.dp.toPx() }
@@ -130,8 +132,9 @@ fun FlipKanaCard(
     val hintAppearPx = with(density) { 24.dp.toPx() }
     val maxDragPx = with(density) { 220.dp.toPx() }
     val maxRightDragPx = if (canSwipePrevious) maxDragPx else with(density) { 36.dp.toPx() }
+    val currentMaxRightDragPx by rememberUpdatedState(maxRightDragPx)
 
-    val displayDragOffset by remember {
+    val displayDragOffset by remember(card.key) {
         derivedStateOf { if (isDragging) activeDragOffset else dragOffsetAnimatable.value }
     }
 
@@ -153,77 +156,85 @@ fun FlipKanaCard(
 
     BoxWithConstraints(
         modifier = modifier
-            .pointerInput(card.key, canSwipePrevious, vibrateOnSwipe) {
+            .pointerInput(card.key) {
                 val velocityTracker = VelocityTracker()
                 var dragX = 0f
-                detectHorizontalDragGestures(
-                    onDragStart = {
-                        settleJob?.cancel()
-                        settleJob = null
-                        velocityTracker.resetTracking()
-                        hasTriggeredSwipeHaptic = false
-                        dragX = if (isDragging) activeDragOffset else dragOffsetAnimatable.value
-                        activeDragOffset = dragX
-                        isDragging = true
-                    },
-                    onDragEnd = {
-                        val velocityX = velocityTracker.calculateVelocity().x
-                        val offset = dragX
-                        val shouldSwipeNext = offset < -swipeThresholdPx ||
-                            (offset <= -minFlingDistancePx && velocityX <= -flingVelocityPx)
-                        val shouldSwipePrev = canSwipePrevious && (
-                            offset > swipeThresholdPx ||
-                                (offset >= minFlingDistancePx && velocityX >= flingVelocityPx)
-                            )
-                        velocityTracker.resetTracking()
-                        hasTriggeredSwipeHaptic = false
-                        when {
-                            shouldSwipeNext -> currentOnSwipeNext()
-                            shouldSwipePrev -> currentOnSwipePrevious()
-                        }
-                        val releaseOffset = dragX
-                        dragX = 0f
-                        settleJob = coroutineScope.launch {
-                            dragOffsetAnimatable.snapTo(releaseOffset)
-                            isDragging = false
-                            activeDragOffset = 0f
-                            dragOffsetAnimatable.animateTo(0f, tween(durationMillis = 160))
-                        }
-                    },
-                    onDragCancel = {
-                        velocityTracker.resetTracking()
-                        hasTriggeredSwipeHaptic = false
-                        val releaseOffset = dragX
-                        dragX = 0f
-                        settleJob = coroutineScope.launch {
-                            dragOffsetAnimatable.snapTo(releaseOffset)
-                            isDragging = false
-                            activeDragOffset = 0f
-                            dragOffsetAnimatable.animateTo(0f, tween(durationMillis = 160))
-                        }
-                    },
-                    onHorizontalDrag = { change, dragAmount ->
-                        velocityTracker.addPosition(change.uptimeMillis, change.position)
-                        val effectiveDelta = if (!canSwipePrevious && dragAmount > 0f && dragX >= 0f) {
-                            dragAmount * 0.2f
-                        } else {
-                            dragAmount
-                        }
-                        val target = (dragX + effectiveDelta).coerceIn(-maxDragPx, maxRightDragPx)
-                        dragX = target
-                        val nowReachedThreshold = target < -swipeThresholdPx ||
-                            (canSwipePrevious && target > swipeThresholdPx)
-                        if (nowReachedThreshold && !hasTriggeredSwipeHaptic) {
-                            hasTriggeredSwipeHaptic = true
-                            if (vibrateOnSwipe) {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            }
-                        } else if (!nowReachedThreshold) {
+                try {
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            settleJob?.cancel()
+                            settleJob = null
+                            velocityTracker.resetTracking()
                             hasTriggeredSwipeHaptic = false
+                            dragX = if (isDragging) activeDragOffset else dragOffsetAnimatable.value
+                            activeDragOffset = dragX
+                            isDragging = true
+                        },
+                        onDragEnd = {
+                            val velocityX = velocityTracker.calculateVelocity().x
+                            val offset = dragX
+                            val allowPrev = currentCanSwipePrevious
+                            val shouldSwipeNext = offset < -swipeThresholdPx ||
+                                (offset <= -minFlingDistancePx && velocityX <= -flingVelocityPx)
+                            val shouldSwipePrev = allowPrev && (
+                                offset > swipeThresholdPx ||
+                                    (offset >= minFlingDistancePx && velocityX >= flingVelocityPx)
+                                )
+                            velocityTracker.resetTracking()
+                            hasTriggeredSwipeHaptic = false
+                            when {
+                                shouldSwipeNext -> currentOnSwipeNext()
+                                shouldSwipePrev -> currentOnSwipePrevious()
+                            }
+                            val releaseOffset = dragX
+                            dragX = 0f
+                            settleJob = coroutineScope.launch {
+                                dragOffsetAnimatable.snapTo(releaseOffset)
+                                isDragging = false
+                                activeDragOffset = 0f
+                                dragOffsetAnimatable.animateTo(0f, tween(durationMillis = 160))
+                            }
+                        },
+                        onDragCancel = {
+                            velocityTracker.resetTracking()
+                            hasTriggeredSwipeHaptic = false
+                            val releaseOffset = dragX
+                            dragX = 0f
+                            settleJob = coroutineScope.launch {
+                                dragOffsetAnimatable.snapTo(releaseOffset)
+                                isDragging = false
+                                activeDragOffset = 0f
+                                dragOffsetAnimatable.animateTo(0f, tween(durationMillis = 160))
+                            }
+                        },
+                        onHorizontalDrag = { change, dragAmount ->
+                            velocityTracker.addPosition(change.uptimeMillis, change.position)
+                            val allowPrev = currentCanSwipePrevious
+                            val effectiveDelta = if (!allowPrev && dragAmount > 0f && dragX >= 0f) {
+                                dragAmount * 0.2f
+                            } else {
+                                dragAmount
+                            }
+                            val target = (dragX + effectiveDelta).coerceIn(-maxDragPx, currentMaxRightDragPx)
+                            dragX = target
+                            val nowReachedThreshold = target < -swipeThresholdPx ||
+                                (allowPrev && target > swipeThresholdPx)
+                            if (nowReachedThreshold && !hasTriggeredSwipeHaptic) {
+                                hasTriggeredSwipeHaptic = true
+                                if (currentVibrateOnSwipe) {
+                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                            } else if (!nowReachedThreshold) {
+                                hasTriggeredSwipeHaptic = false
+                            }
+                            activeDragOffset = target
                         }
-                        activeDragOffset = target
-                    }
-                )
+                    )
+                } finally {
+                    isDragging = false
+                    activeDragOffset = 0f
+                    hasTriggeredSwipeHaptic = false
+                }
             }
             .offset { IntOffset(displayDragOffset.roundToInt(), 0) }
             .graphicsLayer {
