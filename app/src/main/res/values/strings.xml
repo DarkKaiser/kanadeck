@@ -92,6 +92,10 @@
     <string name="quiz_count_all_format">All (%1$d)</string>
     <string name="quiz_auto_next">Auto-advance on correct</string>
     <string name="quiz_auto_next_desc">Automatically move to the next question after a correct answer</string>
+    <string name="quiz_auto_tts">Auto-play pronunciation on answer</string>
+    <string name="quiz_auto_tts_desc">Automatically speak Japanese pronunciation after selecting an answer</string>
+    <string name="cd_quiz_auto_tts_on">Answer auto-pronunciation on</string>
+    <string name="cd_quiz_auto_tts_off">Answer auto-pronunciation off</string>
     <string name="quiz_select_answer_hint">Select an answer above</string>
     <string name="quiz_start_button">Start Quiz</string>
     <string name="quiz_start_button_count">Start Quiz (%1$d)</string>

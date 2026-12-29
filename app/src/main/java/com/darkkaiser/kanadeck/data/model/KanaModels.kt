@@ -136,6 +136,7 @@ data class UserPreferences(
     val alwaysShowReading: Boolean = false,
     val vibrateOnCardChange: Boolean = true,
     val autoPlayTts: Boolean = false,
+    val autoPlayQuizTts: Boolean = false,
     val autoAdvanceQuizOnCorrect: Boolean = false,
     val fontStyle: KanaFontStyle = KanaFontStyle.SERIF,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,

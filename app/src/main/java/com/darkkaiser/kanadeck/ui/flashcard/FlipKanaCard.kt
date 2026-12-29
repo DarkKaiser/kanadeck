@@ -447,9 +447,10 @@ private fun CardFrontContent(
                 .padding(horizontal = 24.dp),
             contentAlignment = Alignment.Center
         ) {
+            val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
             val fontScaleFactor = if (alwaysShowReading) 0.42f else 0.56f
-            val adaptiveFontSize = (maxHeight.value * fontScaleFactor)
-                .coerceIn(40f, baseFontSize)
+            val adaptiveFontSize = (maxHeight.value * fontScaleFactor / fontScale)
+                .coerceIn(32f, baseFontSize)
                 .sp
 
             Column(

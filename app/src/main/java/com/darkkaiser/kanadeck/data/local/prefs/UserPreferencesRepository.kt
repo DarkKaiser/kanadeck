@@ -41,6 +41,7 @@ class UserPreferencesRepository @Inject constructor(
         val ALWAYS_SHOW_READING = booleanPreferencesKey("always_show_reading")
         val VIBRATE_ON_CARD_CHANGE = booleanPreferencesKey("vibrate_on_card_change")
         val AUTO_PLAY_TTS = booleanPreferencesKey("auto_play_tts")
+        val AUTO_PLAY_QUIZ_TTS = booleanPreferencesKey("auto_play_quiz_tts")
         val AUTO_ADVANCE_QUIZ_ON_CORRECT = booleanPreferencesKey("auto_advance_quiz_on_correct")
         val FONT_STYLE = stringPreferencesKey("font_style")
         val THEME_MODE = stringPreferencesKey("theme_mode")
@@ -111,6 +112,7 @@ class UserPreferencesRepository @Inject constructor(
                 alwaysShowReading = prefs[Keys.ALWAYS_SHOW_READING] ?: false,
                 vibrateOnCardChange = prefs[Keys.VIBRATE_ON_CARD_CHANGE] ?: true,
                 autoPlayTts = prefs[Keys.AUTO_PLAY_TTS] ?: false,
+                autoPlayQuizTts = prefs[Keys.AUTO_PLAY_QUIZ_TTS] ?: false,
                 autoAdvanceQuizOnCorrect = prefs[Keys.AUTO_ADVANCE_QUIZ_ON_CORRECT] ?: false,
                 fontStyle = fontStyle,
                 themeMode = themeMode,
@@ -147,6 +149,10 @@ class UserPreferencesRepository @Inject constructor(
 
     suspend fun setAutoPlayTts(enabled: Boolean) {
         dataStore.edit { it[Keys.AUTO_PLAY_TTS] = enabled }
+    }
+
+    suspend fun setAutoPlayQuizTts(enabled: Boolean) {
+        dataStore.edit { it[Keys.AUTO_PLAY_QUIZ_TTS] = enabled }
     }
 
     suspend fun setAutoAdvanceQuizOnCorrect(enabled: Boolean) {

@@ -56,6 +56,7 @@ data class QuizUiState(
     val ttsStatus: TtsStatus = TtsStatus.INITIALIZING,
     val fontStyle: KanaFontStyle = KanaFontStyle.SERIF,
     val vibrateEnabled: Boolean = true,
+    val autoPlayQuizTts: Boolean = false,
     val autoAdvanceOnCorrect: Boolean = false,
     val questions: List<QuizQuestion> = emptyList(),
     val currentQuestionIndex: Int = 0,
@@ -159,6 +160,7 @@ class QuizViewModel @Inject constructor(
                         ttsStatus = ttsStatus,
                         fontStyle = prefs.fontStyle,
                         vibrateEnabled = prefs.vibrateOnCardChange,
+                        autoPlayQuizTts = prefs.autoPlayQuizTts,
                         autoAdvanceOnCorrect = prefs.autoAdvanceQuizOnCorrect,
                         progressMap = progressMap
                     )
@@ -185,6 +187,21 @@ class QuizViewModel @Inject constructor(
         _uiState.update { it.copy(selectedQuestionCount = count) }
         viewModelScope.launch {
             preferencesRepository.setLastQuizQuestionCount(count)
+        }
+    }
+
+    fun setAutoPlayQuizTts(enabled: Boolean) {
+        if (!enabled) {
+            ttsManager.stop()
+        }
+        viewModelScope.launch {
+            preferencesRepository.setAutoPlayQuizTts(enabled)
+            if (enabled) {
+                val status = ttsManager.status.value
+                if (status != TtsStatus.READY && status != TtsStatus.INITIALIZING) {
+                    _events.emit(QuizEvent.TtsUnavailable)
+                }
+            }
         }
     }
 
@@ -265,7 +282,7 @@ class QuizViewModel @Inject constructor(
             )
         }
 
-        val spokenUtteranceId = if (question.quizType != QuizType.LISTENING_TO_KANA) {
+        val spokenUtteranceId = if (question.quizType != QuizType.LISTENING_TO_KANA && state.autoPlayQuizTts) {
             ttsManager.speakWithUtteranceId(question.target.hiragana)
         } else {
             null

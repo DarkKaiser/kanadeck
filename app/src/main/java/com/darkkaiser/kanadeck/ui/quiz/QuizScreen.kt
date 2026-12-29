@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.rounded.Cancel
@@ -76,6 +77,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -186,6 +188,31 @@ fun QuizScreen(
                 actions = {
                     if (uiState.phase == QuizPhase.IN_PROGRESS) {
                         val currentQuestion = uiState.currentQuestion
+                        if (currentQuestion != null && currentQuestion.quizType != QuizType.LISTENING_TO_KANA) {
+                            IconButton(
+                                onClick = { viewModel.setAutoPlayQuizTts(!uiState.autoPlayQuizTts) }
+                            ) {
+                                Icon(
+                                    imageVector = if (uiState.autoPlayQuizTts) {
+                                        Icons.AutoMirrored.Rounded.VolumeUp
+                                    } else {
+                                        Icons.AutoMirrored.Rounded.VolumeOff
+                                    },
+                                    contentDescription = stringResource(
+                                        if (uiState.autoPlayQuizTts) {
+                                            R.string.cd_quiz_auto_tts_on
+                                        } else {
+                                            R.string.cd_quiz_auto_tts_off
+                                        }
+                                    ),
+                                    tint = if (uiState.autoPlayQuizTts) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                )
+                            }
+                        }
                         val canShowBookmark = currentQuestion != null && (
                             uiState.selectedOptionIndex != null ||
                                 currentQuestion.quizType != QuizType.LISTENING_TO_KANA
@@ -232,6 +259,7 @@ fun QuizScreen(
                     onSelectSource = viewModel::selectSource,
                     onSelectCount = viewModel::selectQuestionCount,
                     onToggleAutoAdvance = viewModel::setAutoAdvanceOnCorrect,
+                    onToggleAutoPlayTts = viewModel::setAutoPlayQuizTts,
                     onOpenFilter = { showFilterSheet = true },
                     onOpenTtsSettings = { openTtsSettings(context) },
                     onStart = { viewModel.startQuiz() }
@@ -311,6 +339,7 @@ private fun QuizSetupContent(
     onSelectSource: (QuizSource) -> Unit,
     onSelectCount: (Int?) -> Unit,
     onToggleAutoAdvance: (Boolean) -> Unit,
+    onToggleAutoPlayTts: (Boolean) -> Unit,
     onOpenFilter: () -> Unit,
     onOpenTtsSettings: () -> Unit,
     onStart: () -> Unit
@@ -502,36 +531,66 @@ private fun QuizSetupContent(
             }
         }
 
-        // 4. Auto-advance toggle
+        // 4. Quiz behavior toggles
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onToggleAutoAdvance(!uiState.autoAdvanceOnCorrect) }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.quiz_auto_next),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.quiz_auto_next_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onToggleAutoAdvance(!uiState.autoAdvanceOnCorrect) }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.quiz_auto_next),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.quiz_auto_next_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = uiState.autoAdvanceOnCorrect,
+                        onCheckedChange = onToggleAutoAdvance
                     )
                 }
-                Switch(
-                    checked = uiState.autoAdvanceOnCorrect,
-                    onCheckedChange = onToggleAutoAdvance
-                )
+                if (uiState.selectedQuizType != QuizType.LISTENING_TO_KANA) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onToggleAutoPlayTts(!uiState.autoPlayQuizTts) }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.quiz_auto_tts),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = stringResource(R.string.quiz_auto_tts_desc),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = uiState.autoPlayQuizTts,
+                            onCheckedChange = onToggleAutoPlayTts
+                        )
+                    }
+                }
             }
         }
 
@@ -927,11 +986,12 @@ private fun QuizPromptCard(
             contentAlignment = Alignment.Center
         ) {
             val maxH = if (maxHeight == Dp.Infinity) 180f else maxHeight.value
+            val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
             when (question.quizType) {
                 QuizType.KANA_TO_READING -> {
                     val kanaText = question.target.textFor(question.script)
                     val baseSize = if (kanaText.length > 1) 76f else 104f
-                    val adaptiveSize = (maxH * 0.45f).coerceIn(36f, baseSize).sp
+                    val adaptiveSize = (maxH * 0.45f / fontScale).coerceIn(28f, baseSize).sp
                     Column(
                         modifier = contentScrollModifier,
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -956,7 +1016,7 @@ private fun QuizPromptCard(
                 }
 
                 QuizType.READING_TO_KANA -> {
-                    val readingSize = (maxH * 0.28f).coerceIn(28f, 48f).sp
+                    val readingSize = (maxH * 0.28f / fontScale).coerceIn(22f, 48f).sp
                     Column(
                         modifier = contentScrollModifier,
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -999,7 +1059,7 @@ private fun QuizPromptCard(
                     if (answered) {
                         val kanaText = question.target.textFor(question.script)
                         val baseSize = if (kanaText.length > 1) 64f else 84f
-                        val adaptiveSize = (maxH * 0.36f).coerceIn(32f, baseSize).sp
+                        val adaptiveSize = (maxH * 0.36f / fontScale).coerceIn(24f, baseSize).sp
                         Column(
                             modifier = contentScrollModifier,
                             horizontalAlignment = Alignment.CenterHorizontally,

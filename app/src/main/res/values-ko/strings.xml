@@ -92,6 +92,10 @@
     <string name="quiz_count_all_format">전체 (%1$d문제)</string>
     <string name="quiz_auto_next">정답 시 자동 다음 문제</string>
     <string name="quiz_auto_next_desc">정답을 선택하면 잠시 후 자동으로 다음 문제로 이동합니다</string>
+    <string name="quiz_auto_tts">정답 확인 시 발음 자동 재생</string>
+    <string name="quiz_auto_tts_desc">보기를 선택하면 일본어 발음을 자동으로 읽어줍니다</string>
+    <string name="cd_quiz_auto_tts_on">정답 발음 자동 재생 켜짐</string>
+    <string name="cd_quiz_auto_tts_off">정답 발음 자동 재생 꺼짐</string>
     <string name="quiz_select_answer_hint">보기 중 정답을 선택해 주세요</string>
     <string name="quiz_start_button">퀴즈 시작</string>
     <string name="quiz_start_button_count">퀴즈 시작 (%1$d문제)</string>
