@@ -120,6 +120,10 @@
     <string name="chart_empty_bookmarked">No bookmarked characters yet.</string>
     <string name="chart_empty_weak">No weak characters yet.</string>
     <string name="chart_show_all">Show All</string>
+    <string name="chart_progress_summary">Studied %1$d/%2$d · Accuracy %3$d%%</string>
+    <string name="chart_progress_no_attempts">Studied 0/%1$d · Long-press a cell to listen</string>
+    <string name="chart_study_filtered">Study these</string>
+    <string name="chart_quiz_filtered">Take quiz</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>

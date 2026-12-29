@@ -126,7 +126,10 @@ data class UserPreferences(
     val autoPlayTts: Boolean = false,
     val autoAdvanceQuizOnCorrect: Boolean = false,
     val fontStyle: KanaFontStyle = KanaFontStyle.SERIF,
-    val themeMode: ThemeMode = ThemeMode.SYSTEM
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val lastQuizType: QuizType = QuizType.KANA_TO_READING,
+    val lastQuizSource: QuizSource = QuizSource.CURRENT_FILTER,
+    val lastQuizQuestionCount: Int? = 10
 )
 
 enum class QuizType {

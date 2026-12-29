@@ -2,11 +2,13 @@ package com.darkkaiser.kanadeck.ui.flashcard
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -134,134 +136,196 @@ fun FlashcardScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 16.dp)
         ) {
-            FilterSummaryRow(
-                filter = uiState.studyFilter,
-                alwaysShowReading = uiState.alwaysShowReading,
-                autoPlayTts = uiState.autoPlayTts,
-                onOpenFilter = { showFilterSheet = true },
-                onToggleReading = { viewModel.setAlwaysShowReading(!uiState.alwaysShowReading) },
-                onToggleAutoTts = { viewModel.setAutoPlayTts(!uiState.autoPlayTts) }
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
+            val isLandscape = maxWidth > maxHeight
             val currentCard = uiState.currentCard
+
             if (currentCard == null) {
-                EmptyDeckView(
-                    filter = uiState.studyFilter,
-                    onResetFilter = viewModel::resetStudyFilter,
-                    onOpenFilter = { showFilterSheet = true },
-                    modifier = Modifier.weight(1f)
-                )
-            } else {
-                // Progress row
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    LinearProgressIndicator(
-                        progress = { (uiState.currentIndex + 1).toFloat() / uiState.deck.size.toFloat() },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(6.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = "${uiState.currentIndex + 1} / ${uiState.deck.size}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                key(currentCard.key) {
-                    FlipKanaCard(
-                        card = currentCard,
-                        progress = uiState.currentProgress ?: KanaProgress(currentCard.character.id),
-                        isFlipped = uiState.isFlipped,
+                Column(modifier = Modifier.fillMaxSize()) {
+                    FilterSummaryRow(
+                        filter = uiState.studyFilter,
                         alwaysShowReading = uiState.alwaysShowReading,
-                        fontStyle = uiState.fontStyle,
-                        canSwipePrevious = uiState.canGoPrevious,
-                        onFlip = viewModel::toggleFlip,
-                        onSwipeNext = viewModel::nextCard,
-                        onSwipePrevious = viewModel::previousCard,
-                        onSpeak = viewModel::speakCurrentCard,
-                        onToggleBookmark = viewModel::toggleCurrentBookmark,
-                        onToggleWeak = viewModel::toggleCurrentWeakFlag,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
+                        autoPlayTts = uiState.autoPlayTts,
+                        onOpenFilter = { showFilterSheet = true },
+                        onToggleReading = { viewModel.setAlwaysShowReading(!uiState.alwaysShowReading) },
+                        onToggleAutoTts = { viewModel.setAutoPlayTts(!uiState.autoPlayTts) }
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    EmptyDeckView(
+                        filter = uiState.studyFilter,
+                        onResetFilter = viewModel::resetStudyFilter,
+                        onOpenFilter = { showFilterSheet = true },
+                        modifier = Modifier.weight(1f)
                     )
                 }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                // Bottom action bar
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedButton(
-                        onClick = viewModel::previousCard,
-                        enabled = uiState.canGoPrevious,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(54.dp),
-                        shape = RoundedCornerShape(16.dp)
+            } else {
+                val progressRow: @Composable () -> Unit = {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                        LinearProgressIndicator(
+                            progress = { (uiState.currentIndex + 1).toFloat() / uiState.deck.size.toFloat() },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(6.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = stringResource(R.string.action_previous))
-                    }
-
-                    FilledTonalIconButton(
-                        onClick = viewModel::shuffleDeck,
-                        modifier = Modifier.size(54.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Shuffle,
-                            contentDescription = stringResource(R.string.action_shuffle)
-                        )
-                    }
-
-                    Button(
-                        onClick = viewModel::nextCard,
-                        modifier = Modifier
-                            .weight(1.3f)
-                            .height(54.dp),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
+                        Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = stringResource(
-                                if (uiState.isLastCard) R.string.action_reshuffle_round else R.string.action_next
+                            text = "${uiState.currentIndex + 1} / ${uiState.deck.size}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                val bottomActionBar: @Composable () -> Unit = {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = viewModel::previousCard,
+                            enabled = uiState.canGoPrevious,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(54.dp),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
                             )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(text = stringResource(R.string.action_previous))
+                        }
+
+                        FilledTonalIconButton(
+                            onClick = viewModel::shuffleDeck,
+                            modifier = Modifier.size(54.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Shuffle,
+                                contentDescription = stringResource(R.string.action_shuffle)
+                            )
+                        }
+
+                        Button(
+                            onClick = viewModel::nextCard,
+                            modifier = Modifier
+                                .weight(1.3f)
+                                .height(54.dp),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (uiState.isLastCard) R.string.action_reshuffle_round else R.string.action_next
+                                )
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                imageVector = if (uiState.isLastCard) {
+                                    Icons.Rounded.Refresh
+                                } else {
+                                    Icons.AutoMirrored.Rounded.ArrowForward
+                                },
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+
+                if (isLandscape) {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        key(currentCard.key) {
+                            FlipKanaCard(
+                                card = currentCard,
+                                progress = uiState.currentProgress ?: KanaProgress(currentCard.character.id),
+                                isFlipped = uiState.isFlipped,
+                                alwaysShowReading = uiState.alwaysShowReading,
+                                fontStyle = uiState.fontStyle,
+                                canSwipePrevious = uiState.canGoPrevious,
+                                onFlip = viewModel::toggleFlip,
+                                onSwipeNext = viewModel::nextCard,
+                                onSwipePrevious = viewModel::previousCard,
+                                onSpeak = viewModel::speakCurrentCard,
+                                onToggleBookmark = viewModel::toggleCurrentBookmark,
+                                onToggleWeak = viewModel::toggleCurrentWeakFlag,
+                                modifier = Modifier
+                                    .weight(1.1f)
+                                    .fillMaxHeight()
+                            )
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(0.9f)
+                                .fillMaxHeight(),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                FilterSummaryRow(
+                                    filter = uiState.studyFilter,
+                                    alwaysShowReading = uiState.alwaysShowReading,
+                                    autoPlayTts = uiState.autoPlayTts,
+                                    onOpenFilter = { showFilterSheet = true },
+                                    onToggleReading = { viewModel.setAlwaysShowReading(!uiState.alwaysShowReading) },
+                                    onToggleAutoTts = { viewModel.setAutoPlayTts(!uiState.autoPlayTts) }
+                                )
+                                progressRow()
+                            }
+                            bottomActionBar()
+                        }
+                    }
+                } else {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        FilterSummaryRow(
+                            filter = uiState.studyFilter,
+                            alwaysShowReading = uiState.alwaysShowReading,
+                            autoPlayTts = uiState.autoPlayTts,
+                            onOpenFilter = { showFilterSheet = true },
+                            onToggleReading = { viewModel.setAlwaysShowReading(!uiState.alwaysShowReading) },
+                            onToggleAutoTts = { viewModel.setAutoPlayTts(!uiState.autoPlayTts) }
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Icon(
-                            imageVector = if (uiState.isLastCard) {
-                                Icons.Rounded.Refresh
-                            } else {
-                                Icons.AutoMirrored.Rounded.ArrowForward
-                            },
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        progressRow()
+                        Spacer(modifier = Modifier.height(16.dp))
+                        key(currentCard.key) {
+                            FlipKanaCard(
+                                card = currentCard,
+                                progress = uiState.currentProgress ?: KanaProgress(currentCard.character.id),
+                                isFlipped = uiState.isFlipped,
+                                alwaysShowReading = uiState.alwaysShowReading,
+                                fontStyle = uiState.fontStyle,
+                                canSwipePrevious = uiState.canGoPrevious,
+                                onFlip = viewModel::toggleFlip,
+                                onSwipeNext = viewModel::nextCard,
+                                onSwipePrevious = viewModel::previousCard,
+                                onSpeak = viewModel::speakCurrentCard,
+                                onToggleBookmark = viewModel::toggleCurrentBookmark,
+                                onToggleWeak = viewModel::toggleCurrentWeakFlag,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(18.dp))
+                        bottomActionBar()
                     }
                 }
             }

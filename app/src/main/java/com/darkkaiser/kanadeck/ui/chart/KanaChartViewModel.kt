@@ -8,6 +8,7 @@ import com.darkkaiser.kanadeck.data.model.KanaCategory
 import com.darkkaiser.kanadeck.data.model.KanaFontStyle
 import com.darkkaiser.kanadeck.data.model.KanaItemWithProgress
 import com.darkkaiser.kanadeck.data.model.KanaScript
+import com.darkkaiser.kanadeck.data.model.QuizSource
 import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.data.repository.KanaRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,6 +36,10 @@ data class KanaChartUiState(
     val yoonByRow: Map<String, List<KanaItemWithProgress>> = emptyMap(),
     val bookmarkedCount: Int = 0,
     val weakCount: Int = 0,
+    val totalCount: Int = 104,
+    val studiedCount: Int = 0,
+    val totalAttempts: Int = 0,
+    val overallAccuracyPercent: Int = 0,
     val selectedItem: KanaItemWithProgress? = null,
     val canSelectPrevious: Boolean = false,
     val canSelectNext: Boolean = false
@@ -43,7 +48,7 @@ data class KanaChartUiState(
 @HiltViewModel
 class KanaChartViewModel @Inject constructor(
     private val kanaRepository: KanaRepository,
-    preferencesRepository: UserPreferencesRepository,
+    private val preferencesRepository: UserPreferencesRepository,
     private val ttsManager: JapaneseTtsManager
 ) : ViewModel() {
 
@@ -75,6 +80,10 @@ class KanaChartViewModel @Inject constructor(
 
         val bookmarkedCount = allItems.count { it.progress.isBookmarked }
         val weakCount = allItems.count { it.progress.needsReview }
+        val totalAttempts = allItems.sumOf { it.progress.totalAttempts }
+        val totalCorrect = allItems.sumOf { it.progress.correctCount }
+        val studiedCount = allItems.count { it.progress.totalAttempts > 0 }
+        val overallAccuracyPercent = if (totalAttempts == 0) 0 else ((totalCorrect * 100f) / totalAttempts).toInt()
 
         val navigationPool = when (filter) {
             ReviewFilterMode.ALL -> allItems
@@ -97,6 +106,10 @@ class KanaChartViewModel @Inject constructor(
             yoonByRow = yoon,
             bookmarkedCount = bookmarkedCount,
             weakCount = weakCount,
+            totalCount = allItems.size,
+            studiedCount = studiedCount,
+            totalAttempts = totalAttempts,
+            overallAccuracyPercent = overallAccuracyPercent,
             selectedItem = currentItem,
             canSelectPrevious = currentIdx > 0,
             canSelectNext = currentIdx in 0 until navigationPool.lastIndex
@@ -158,6 +171,26 @@ class KanaChartViewModel @Inject constructor(
     fun toggleWeakFlag(characterId: Int) {
         viewModelScope.launch {
             kanaRepository.toggleWeakFlag(characterId)
+        }
+    }
+
+    fun prepareStudyForCurrentFilter(onReady: () -> Unit) {
+        val mode = statusFilter.value
+        viewModelScope.launch {
+            preferencesRepository.setReviewFilterMode(mode)
+            onReady()
+        }
+    }
+
+    fun prepareQuizForCurrentFilter(onReady: () -> Unit) {
+        val source = when (statusFilter.value) {
+            ReviewFilterMode.BOOKMARKED -> QuizSource.BOOKMARKED_ONLY
+            ReviewFilterMode.WEAK -> QuizSource.WEAK_ONLY
+            ReviewFilterMode.ALL -> QuizSource.CURRENT_FILTER
+        }
+        viewModelScope.launch {
+            preferencesRepository.setLastQuizSource(source)
+            onReady()
         }
     }
 }

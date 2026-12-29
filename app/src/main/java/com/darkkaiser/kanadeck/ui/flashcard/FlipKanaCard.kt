@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,9 +33,10 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -179,9 +182,54 @@ fun FlipKanaCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CardTopBar(
     script: KanaScript,
+    isWeak: Boolean
+) {
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.primaryContainer,
+            shape = RoundedCornerShape(999.dp)
+        ) {
+            Text(
+                text = stringResource(
+                    if (script == KanaScript.HIRAGANA) R.string.hiragana else R.string.katakana
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+            )
+        }
+        if (isWeak) {
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = RoundedCornerShape(999.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.badge_weak),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardBottomActionBar(
     isWeak: Boolean,
     isBookmarked: Boolean,
     onSpeak: () -> Unit,
@@ -191,71 +239,57 @@ private fun CardTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .padding(horizontal = 20.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
+        FilledTonalIconButton(
+            onClick = onSpeak,
+            modifier = Modifier.size(48.dp)
         ) {
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = RoundedCornerShape(999.dp)
-            ) {
-                Text(
-                    text = stringResource(
-                        if (script == KanaScript.HIRAGANA) R.string.hiragana else R.string.katakana
-                    ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                )
-            }
-            if (isWeak) {
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = RoundedCornerShape(999.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.badge_weak),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
-                }
-            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                contentDescription = stringResource(R.string.cd_speak),
+                tint = MaterialTheme.colorScheme.primary
+            )
         }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onSpeak) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                    contentDescription = stringResource(R.string.cd_speak),
-                    tint = MaterialTheme.colorScheme.primary
+        FilledTonalIconButton(
+            onClick = onToggleWeak,
+            colors = if (isWeak) {
+                IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer
                 )
-            }
-            IconButton(onClick = onToggleWeak) {
-                Icon(
-                    imageVector = if (isWeak) Icons.Rounded.Flag else Icons.Outlined.Flag,
-                    contentDescription = stringResource(R.string.cd_toggle_weak),
-                    tint = if (isWeak) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
-            }
-            IconButton(onClick = onToggleBookmark) {
-                Icon(
-                    imageVector = if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarOutline,
-                    contentDescription = stringResource(R.string.cd_bookmark),
-                    tint = if (isBookmarked) BookmarkGold else MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.size(48.dp)
+        ) {
+            Icon(
+                imageVector = if (isWeak) Icons.Rounded.Flag else Icons.Outlined.Flag,
+                contentDescription = stringResource(R.string.cd_toggle_weak),
+                tint = if (isWeak) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        FilledTonalIconButton(
+            onClick = onToggleBookmark,
+            colors = if (isBookmarked) {
+                IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = BookmarkGold.copy(alpha = 0.16f)
                 )
-            }
+            } else {
+                IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            },
+            modifier = Modifier.size(48.dp)
+        ) {
+            Icon(
+                imageVector = if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarOutline,
+                contentDescription = stringResource(R.string.cd_bookmark),
+                tint = if (isBookmarked) BookmarkGold else MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -281,11 +315,7 @@ private fun CardFrontContent(
     ) {
         CardTopBar(
             script = card.script,
-            isWeak = progress.needsReview,
-            isBookmarked = progress.isBookmarked,
-            onSpeak = onSpeak,
-            onToggleBookmark = onToggleBookmark,
-            onToggleWeak = onToggleWeak
+            isWeak = progress.needsReview
         )
 
         BoxWithConstraints(
@@ -324,11 +354,19 @@ private fun CardFrontContent(
             }
         }
 
+        CardBottomActionBar(
+            isWeak = progress.needsReview,
+            isBookmarked = progress.isBookmarked,
+            onSpeak = onSpeak,
+            onToggleBookmark = onToggleBookmark,
+            onToggleWeak = onToggleWeak
+        )
+
         Text(
             text = stringResource(R.string.card_tap_to_flip),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-            modifier = Modifier.padding(bottom = 20.dp)
+            modifier = Modifier.padding(bottom = 14.dp)
         )
     }
 }
@@ -353,11 +391,7 @@ private fun CardBackContent(
     ) {
         CardTopBar(
             script = card.script,
-            isWeak = progress.needsReview,
-            isBookmarked = progress.isBookmarked,
-            onSpeak = onSpeak,
-            onToggleBookmark = onToggleBookmark,
-            onToggleWeak = onToggleWeak
+            isWeak = progress.needsReview
         )
 
         Column(
@@ -464,11 +498,19 @@ private fun CardBackContent(
             )
         }
 
+        CardBottomActionBar(
+            isWeak = progress.needsReview,
+            isBookmarked = progress.isBookmarked,
+            onSpeak = onSpeak,
+            onToggleBookmark = onToggleBookmark,
+            onToggleWeak = onToggleWeak
+        )
+
         Text(
             text = stringResource(R.string.card_tap_to_front),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-            modifier = Modifier.padding(bottom = 20.dp)
+            modifier = Modifier.padding(bottom = 14.dp)
         )
     }
 }

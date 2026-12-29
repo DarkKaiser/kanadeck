@@ -11,6 +11,7 @@ import com.darkkaiser.kanadeck.data.model.KanaItemWithProgress
 import com.darkkaiser.kanadeck.data.model.KanaProgress
 import com.darkkaiser.kanadeck.data.model.QuizSource
 import com.darkkaiser.kanadeck.data.model.QuizType
+import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.data.model.StudyFilter
 import com.darkkaiser.kanadeck.data.repository.KanaRepository
 import com.darkkaiser.kanadeck.domain.FlashcardDeckGenerator
@@ -114,6 +115,7 @@ class QuizViewModel @Inject constructor(
     private var latestAllItems: List<KanaItemWithProgress> = emptyList()
     private var latestStudyFilter: StudyFilter = StudyFilter()
     private var autoAdvanceJob: Job? = null
+    private var hasRestoredQuizPrefs: Boolean = false
 
     init {
         viewModelScope.launch {
@@ -136,8 +138,15 @@ class QuizViewModel @Inject constructor(
                 val bookmarkedCount = allItems.count { it.progress.isBookmarked }
                 val progressMap = allItems.associate { it.character.id to it.progress }
 
+                val shouldRestore = !hasRestoredQuizPrefs
+                hasRestoredQuizPrefs = true
+
                 _uiState.update { state ->
+                    val syncWithPrefs = shouldRestore || state.phase == QuizPhase.SETUP
                     state.copy(
+                        selectedQuizType = if (syncWithPrefs) prefs.lastQuizType else state.selectedQuizType,
+                        selectedSource = if (syncWithPrefs) prefs.lastQuizSource else state.selectedSource,
+                        selectedQuestionCount = if (syncWithPrefs) prefs.lastQuizQuestionCount else state.selectedQuestionCount,
                         studyFilter = prefs.studyFilter,
                         currentFilterCount = currentFilterCount,
                         weakCount = weakCount,
@@ -155,14 +164,23 @@ class QuizViewModel @Inject constructor(
 
     fun selectQuizType(type: QuizType) {
         _uiState.update { it.copy(selectedQuizType = type) }
+        viewModelScope.launch {
+            preferencesRepository.setLastQuizType(type)
+        }
     }
 
     fun selectSource(source: QuizSource) {
         _uiState.update { it.copy(selectedSource = source) }
+        viewModelScope.launch {
+            preferencesRepository.setLastQuizSource(source)
+        }
     }
 
     fun selectQuestionCount(count: Int?) {
         _uiState.update { it.copy(selectedQuestionCount = count) }
+        viewModelScope.launch {
+            preferencesRepository.setLastQuizQuestionCount(count)
+        }
     }
 
     fun setAutoAdvanceOnCorrect(enabled: Boolean) {
@@ -173,14 +191,17 @@ class QuizViewModel @Inject constructor(
 
     fun updateStudyFilter(filter: StudyFilter) {
         viewModelScope.launch {
-            preferencesRepository.updateStudyFilter(filter)
+            preferencesRepository.updateStudyFilter(
+                filter.copy(reviewFilterMode = latestStudyFilter.reviewFilterMode)
+            )
         }
     }
 
     fun countCardsForFilter(filter: StudyFilter): Int {
         val scriptsCount = filter.enabledScripts().size
         if (scriptsCount == 0) return 0
-        return deckGenerator.filterCharacters(latestAllItems, filter).size * scriptsCount
+        val effectiveFilter = filter.copy(reviewFilterMode = ReviewFilterMode.ALL)
+        return deckGenerator.filterCharacters(latestAllItems, effectiveFilter).size * scriptsCount
     }
 
     fun startQuiz(customCharacterIds: Set<Int>? = null) {

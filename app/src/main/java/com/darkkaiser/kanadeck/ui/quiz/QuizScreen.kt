@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,6 +43,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -160,6 +162,21 @@ fun QuizScreen(
                         }
                     }
                 },
+                actions = {
+                    if (uiState.phase == QuizPhase.IN_PROGRESS && uiState.selectedOptionIndex != null) {
+                        val currentTarget = uiState.currentQuestion?.target
+                        if (currentTarget != null) {
+                            val isBookmarked = uiState.progressMap[currentTarget.id]?.isBookmarked == true
+                            IconButton(onClick = { viewModel.toggleBookmark(currentTarget.id) }) {
+                                Icon(
+                                    imageVector = if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarOutline,
+                                    contentDescription = stringResource(R.string.cd_bookmark),
+                                    tint = if (isBookmarked) BookmarkGold else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 )
@@ -219,7 +236,8 @@ fun QuizScreen(
             weakCount = uiState.weakCount,
             previewCardCount = viewModel::countCardsForFilter,
             onApply = viewModel::updateStudyFilter,
-            onDismiss = { showFilterSheet = false }
+            onDismiss = { showFilterSheet = false },
+            showReviewModeSection = false
         )
     }
 
@@ -260,17 +278,22 @@ private fun QuizSetupContent(
     onStart: () -> Unit
 ) {
     val multiplier = uiState.scriptMultiplier
+    val effectiveSelectedCount = uiState.selectedQuestionCount?.takeIf {
+        uiState.selectedPoolQuestionCount >= it
+    }
     val filterSummary = buildFilterSummaryText(
         filter = uiState.studyFilter,
         includeCategoryAndRows = uiState.selectedSource == QuizSource.CURRENT_FILTER
     )
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
         // 1. Quiz Type
         Text(
             text = stringResource(R.string.quiz_type_section),
@@ -426,7 +449,7 @@ private fun QuizSetupContent(
             listOf(10, 20, null).forEach { count ->
                 val isEnabled = count == null || uiState.selectedPoolQuestionCount >= count
                 FilterChip(
-                    selected = uiState.selectedQuestionCount == count,
+                    selected = effectiveSelectedCount == count,
                     enabled = isEnabled,
                     onClick = { onSelectCount(count) },
                     label = {
@@ -474,37 +497,50 @@ private fun QuizSetupContent(
             }
         }
 
-        if (uiState.selectedPoolCount == 0) {
-            Text(
-                text = stringResource(R.string.quiz_empty_pool),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error
-            )
+            Spacer(modifier = Modifier.height(4.dp))
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Button(
-            onClick = onStart,
-            enabled = uiState.canStartQuiz,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(16.dp)
+        // Sticky bottom CTA
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Surface(
+            color = MaterialTheme.colorScheme.background,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Icon(imageVector = Icons.Rounded.PlayArrow, contentDescription = null)
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = if (uiState.effectiveQuestionCount > 0) {
-                    stringResource(R.string.quiz_start_button_count, uiState.effectiveQuestionCount)
-                } else {
-                    stringResource(R.string.quiz_start_button)
-                },
-                style = MaterialTheme.typography.titleMedium
-            )
-        }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (uiState.selectedPoolCount == 0) {
+                    Text(
+                        text = stringResource(R.string.quiz_empty_pool),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
 
-        Spacer(modifier = Modifier.height(12.dp))
+                Button(
+                    onClick = onStart,
+                    enabled = uiState.canStartQuiz,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(imageVector = Icons.Rounded.PlayArrow, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (uiState.effectiveQuestionCount > 0) {
+                            stringResource(R.string.quiz_start_button_count, uiState.effectiveQuestionCount)
+                        } else {
+                            stringResource(R.string.quiz_start_button)
+                        },
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -726,6 +762,7 @@ private fun QuizInProgressContent(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
+            .navigationBarsPadding()
             .padding(horizontal = 20.dp)
             .padding(bottom = 18.dp)
     ) {
@@ -852,6 +889,15 @@ private fun QuizPromptCard(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
+                        }
+                        if (answered) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            FilledTonalIconButton(onClick = onSpeak) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                    contentDescription = stringResource(R.string.cd_speak)
+                                )
+                            }
                         }
                     }
                 }

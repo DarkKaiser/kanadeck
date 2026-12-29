@@ -5,10 +5,13 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.darkkaiser.kanadeck.data.model.KanaFontStyle
 import com.darkkaiser.kanadeck.data.model.KanaRow
+import com.darkkaiser.kanadeck.data.model.QuizSource
+import com.darkkaiser.kanadeck.data.model.QuizType
 import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.data.model.StudyFilter
 import com.darkkaiser.kanadeck.data.model.ThemeMode
@@ -40,6 +43,9 @@ class UserPreferencesRepository @Inject constructor(
         val AUTO_ADVANCE_QUIZ_ON_CORRECT = booleanPreferencesKey("auto_advance_quiz_on_correct")
         val FONT_STYLE = stringPreferencesKey("font_style")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val LAST_QUIZ_TYPE = stringPreferencesKey("last_quiz_type")
+        val LAST_QUIZ_SOURCE = stringPreferencesKey("last_quiz_source")
+        val LAST_QUIZ_QUESTION_COUNT = intPreferencesKey("last_quiz_question_count")
     }
 
     val userPreferences: Flow<UserPreferences> = dataStore.data
@@ -72,6 +78,20 @@ class UserPreferencesRepository @Inject constructor(
                 ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
                 ?: ThemeMode.SYSTEM
 
+            val lastQuizType = prefs[Keys.LAST_QUIZ_TYPE]
+                ?.let { runCatching { QuizType.valueOf(it) }.getOrNull() }
+                ?: QuizType.KANA_TO_READING
+
+            val lastQuizSource = prefs[Keys.LAST_QUIZ_SOURCE]
+                ?.let { runCatching { QuizSource.valueOf(it) }.getOrNull() }
+                ?: QuizSource.CURRENT_FILTER
+
+            val lastQuizQuestionCount = when (val raw = prefs[Keys.LAST_QUIZ_QUESTION_COUNT]) {
+                null -> 10
+                0 -> null
+                else -> raw.takeIf { it > 0 } ?: 10
+            }
+
             UserPreferences(
                 studyFilter = StudyFilter(
                     includeHiragana = prefs[Keys.INCLUDE_HIRAGANA] ?: true,
@@ -87,7 +107,10 @@ class UserPreferencesRepository @Inject constructor(
                 autoPlayTts = prefs[Keys.AUTO_PLAY_TTS] ?: false,
                 autoAdvanceQuizOnCorrect = prefs[Keys.AUTO_ADVANCE_QUIZ_ON_CORRECT] ?: false,
                 fontStyle = fontStyle,
-                themeMode = themeMode
+                themeMode = themeMode,
+                lastQuizType = lastQuizType,
+                lastQuizSource = lastQuizSource,
+                lastQuizQuestionCount = lastQuizQuestionCount
             )
         }
 
@@ -129,5 +152,21 @@ class UserPreferencesRepository @Inject constructor(
 
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    suspend fun setLastQuizType(type: QuizType) {
+        dataStore.edit { it[Keys.LAST_QUIZ_TYPE] = type.name }
+    }
+
+    suspend fun setLastQuizSource(source: QuizSource) {
+        dataStore.edit { it[Keys.LAST_QUIZ_SOURCE] = source.name }
+    }
+
+    suspend fun setLastQuizQuestionCount(count: Int?) {
+        dataStore.edit { it[Keys.LAST_QUIZ_QUESTION_COUNT] = count ?: 0 }
+    }
+
+    suspend fun setReviewFilterMode(mode: ReviewFilterMode) {
+        dataStore.edit { it[Keys.REVIEW_FILTER_MODE] = mode.name }
     }
 }

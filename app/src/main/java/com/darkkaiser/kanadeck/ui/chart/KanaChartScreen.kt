@@ -1,8 +1,10 @@
 package com.darkkaiser.kanadeck.ui.chart
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,8 +33,9 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.AssistChip
+import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -59,6 +62,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -92,6 +96,8 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KanaChartScreen(
+    onNavigateToFlashcard: () -> Unit = {},
+    onNavigateToQuiz: () -> Unit = {},
     viewModel: KanaChartViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -103,6 +109,54 @@ fun KanaChartScreen(
     val seionHeaderIndex = 0
     val dakuonHeaderIndex = 1 + KanaCatalog.seionChartRowsOrder.size
     val yoonHeaderIndex = dakuonHeaderIndex + 1 + KanaCatalog.dakuonChartRowsOrder.size
+
+    val activeSectionIndex by remember(dakuonHeaderIndex, yoonHeaderIndex) {
+        derivedStateOf {
+            val firstVisible = listState.firstVisibleItemIndex
+            when {
+                firstVisible >= yoonHeaderIndex -> 2
+                firstVisible >= dakuonHeaderIndex -> 1
+                else -> 0
+            }
+        }
+    }
+
+    val isFiltered = uiState.statusFilter != ReviewFilterMode.ALL
+    val matchesStatus: (KanaItemWithProgress) -> Boolean = { item ->
+        when (uiState.statusFilter) {
+            ReviewFilterMode.ALL -> true
+            ReviewFilterMode.BOOKMARKED -> item.progress.isBookmarked
+            ReviewFilterMode.WEAK -> item.progress.needsReview
+        }
+    }
+
+    val visibleSeionRows = remember(uiState.seionByRow, uiState.statusFilter) {
+        if (!isFiltered) {
+            KanaCatalog.seionChartRowsOrder
+        } else {
+            KanaCatalog.seionChartRowsOrder.filter { key ->
+                uiState.seionByRow[key].orEmpty().any(matchesStatus)
+            }
+        }
+    }
+    val visibleDakuonRows = remember(uiState.dakuonByRow, uiState.statusFilter) {
+        if (!isFiltered) {
+            KanaCatalog.dakuonChartRowsOrder
+        } else {
+            KanaCatalog.dakuonChartRowsOrder.filter { key ->
+                uiState.dakuonByRow[key].orEmpty().any(matchesStatus)
+            }
+        }
+    }
+    val visibleYoonRows = remember(uiState.yoonByRow, uiState.statusFilter) {
+        if (!isFiltered) {
+            KanaCatalog.yoonChartRowsOrder
+        } else {
+            KanaCatalog.yoonChartRowsOrder.filter { key ->
+                uiState.yoonByRow[key].orEmpty().any(matchesStatus)
+            }
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -208,29 +262,103 @@ fun KanaChartScreen(
                 }
             }
 
-            // Quick section jump chips
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 4.dp)
-            ) {
-                item {
-                    AssistChip(
-                        onClick = { coroutineScope.launch { listState.animateScrollToItem(seionHeaderIndex) } },
-                        label = { Text(stringResource(R.string.category_seion)) }
+            // Overall progress summary (1-line)
+            Text(
+                text = if (uiState.totalAttempts > 0) {
+                    stringResource(
+                        R.string.chart_progress_summary,
+                        uiState.studiedCount,
+                        uiState.totalCount,
+                        uiState.overallAccuracyPercent
                     )
+                } else {
+                    stringResource(
+                        R.string.chart_progress_no_attempts,
+                        uiState.totalCount
+                    )
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
+            )
+
+            // Quick section jump chips (ALL mode) or shortcut buttons (filtered mode)
+            if (isFiltered) {
+                val filteredCount = if (uiState.statusFilter == ReviewFilterMode.BOOKMARKED) {
+                    uiState.bookmarkedCount
+                } else {
+                    uiState.weakCount
                 }
-                item {
-                    AssistChip(
-                        onClick = { coroutineScope.launch { listState.animateScrollToItem(dakuonHeaderIndex) } },
-                        label = { Text(stringResource(R.string.category_dakuon)) }
-                    )
+                if (filteredCount > 0) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilledTonalButton(
+                            onClick = { viewModel.prepareStudyForCurrentFilter(onNavigateToFlashcard) },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Style,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.chart_study_filtered),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = { viewModel.prepareQuizForCurrentFilter(onNavigateToQuiz) },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Quiz,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.chart_quiz_filtered),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
-                item {
-                    AssistChip(
-                        onClick = { coroutineScope.launch { listState.animateScrollToItem(yoonHeaderIndex) } },
-                        label = { Text(stringResource(R.string.category_yoon)) }
-                    )
+            } else {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 2.dp)
+                ) {
+                    item {
+                        FilterChip(
+                            selected = activeSectionIndex == 0,
+                            onClick = { coroutineScope.launch { listState.animateScrollToItem(seionHeaderIndex) } },
+                            label = { Text(stringResource(R.string.category_seion)) }
+                        )
+                    }
+                    item {
+                        FilterChip(
+                            selected = activeSectionIndex == 1,
+                            onClick = { coroutineScope.launch { listState.animateScrollToItem(dakuonHeaderIndex) } },
+                            label = { Text(stringResource(R.string.category_dakuon)) }
+                        )
+                    }
+                    item {
+                        FilterChip(
+                            selected = activeSectionIndex == 2,
+                            onClick = { coroutineScope.launch { listState.animateScrollToItem(yoonHeaderIndex) } },
+                            label = { Text(stringResource(R.string.category_yoon)) }
+                        )
+                    }
                 }
             }
 
@@ -320,74 +448,87 @@ fun KanaChartScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // Seion section (5 columns)
-                item(key = "header_seion") {
-                    ChartSectionHeader(
-                        title = stringResource(R.string.category_seion),
-                        columns = listOf("a", "i", "u", "e", "o")
-                    )
-                }
-                items(
-                    count = KanaCatalog.seionChartRowsOrder.size,
-                    key = { "seion_${KanaCatalog.seionChartRowsOrder[it]}" }
-                ) { idx ->
-                    val rowKey = KanaCatalog.seionChartRowsOrder[idx]
-                    val rowItems = uiState.seionByRow[rowKey].orEmpty()
-                    KanaGridRow(
-                        columnCount = 5,
-                        items = rowItems,
-                        script = uiState.selectedScript,
-                        statusFilter = uiState.statusFilter,
-                        fontStyle = uiState.fontStyle,
-                        onCellClick = viewModel::onCellClicked
-                    )
+                if (visibleSeionRows.isNotEmpty()) {
+                    item(key = "header_seion") {
+                        ChartSectionHeader(
+                            title = stringResource(R.string.category_seion),
+                            columns = listOf("a", "i", "u", "e", "o")
+                        )
+                    }
+                    items(
+                        count = visibleSeionRows.size,
+                        key = { "seion_${visibleSeionRows[it]}" }
+                    ) { idx ->
+                        val rowKey = visibleSeionRows[idx]
+                        val rowItems = uiState.seionByRow[rowKey].orEmpty()
+                        KanaGridRow(
+                            columnCount = 5,
+                            items = rowItems,
+                            script = uiState.selectedScript,
+                            statusFilter = uiState.statusFilter,
+                            fontStyle = uiState.fontStyle,
+                            onCellClick = viewModel::onCellClicked,
+                            onCellLongClick = viewModel::speak
+                        )
+                    }
                 }
 
                 // Dakuon & Handakuon section (5 columns)
-                item(key = "header_dakuon") {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    ChartSectionHeader(
-                        title = stringResource(R.string.category_dakuon),
-                        columns = listOf("a", "i", "u", "e", "o")
-                    )
-                }
-                items(
-                    count = KanaCatalog.dakuonChartRowsOrder.size,
-                    key = { "dakuon_${KanaCatalog.dakuonChartRowsOrder[it]}" }
-                ) { idx ->
-                    val rowKey = KanaCatalog.dakuonChartRowsOrder[idx]
-                    val rowItems = uiState.dakuonByRow[rowKey].orEmpty()
-                    KanaGridRow(
-                        columnCount = 5,
-                        items = rowItems,
-                        script = uiState.selectedScript,
-                        statusFilter = uiState.statusFilter,
-                        fontStyle = uiState.fontStyle,
-                        onCellClick = viewModel::onCellClicked
-                    )
+                if (visibleDakuonRows.isNotEmpty()) {
+                    item(key = "header_dakuon") {
+                        if (visibleSeionRows.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
+                        ChartSectionHeader(
+                            title = stringResource(R.string.category_dakuon),
+                            columns = listOf("a", "i", "u", "e", "o")
+                        )
+                    }
+                    items(
+                        count = visibleDakuonRows.size,
+                        key = { "dakuon_${visibleDakuonRows[it]}" }
+                    ) { idx ->
+                        val rowKey = visibleDakuonRows[idx]
+                        val rowItems = uiState.dakuonByRow[rowKey].orEmpty()
+                        KanaGridRow(
+                            columnCount = 5,
+                            items = rowItems,
+                            script = uiState.selectedScript,
+                            statusFilter = uiState.statusFilter,
+                            fontStyle = uiState.fontStyle,
+                            onCellClick = viewModel::onCellClicked,
+                            onCellLongClick = viewModel::speak
+                        )
+                    }
                 }
 
                 // Yoon section (3 columns)
-                item(key = "header_yoon") {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    ChartSectionHeader(
-                        title = stringResource(R.string.category_yoon),
-                        columns = listOf("ya", "yu", "yo")
-                    )
-                }
-                items(
-                    count = KanaCatalog.yoonChartRowsOrder.size,
-                    key = { "yoon_${KanaCatalog.yoonChartRowsOrder[it]}" }
-                ) { idx ->
-                    val rowKey = KanaCatalog.yoonChartRowsOrder[idx]
-                    val rowItems = uiState.yoonByRow[rowKey].orEmpty()
-                    KanaGridRow(
-                        columnCount = 3,
-                        items = rowItems,
-                        script = uiState.selectedScript,
-                        statusFilter = uiState.statusFilter,
-                        fontStyle = uiState.fontStyle,
-                        onCellClick = viewModel::onCellClicked
-                    )
+                if (visibleYoonRows.isNotEmpty()) {
+                    item(key = "header_yoon") {
+                        if (visibleSeionRows.isNotEmpty() || visibleDakuonRows.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
+                        ChartSectionHeader(
+                            title = stringResource(R.string.category_yoon),
+                            columns = listOf("ya", "yu", "yo")
+                        )
+                    }
+                    items(
+                        count = visibleYoonRows.size,
+                        key = { "yoon_${visibleYoonRows[it]}" }
+                    ) { idx ->
+                        val rowKey = visibleYoonRows[idx]
+                        val rowItems = uiState.yoonByRow[rowKey].orEmpty()
+                        KanaGridRow(
+                            columnCount = 3,
+                            items = rowItems,
+                            script = uiState.selectedScript,
+                            statusFilter = uiState.statusFilter,
+                            fontStyle = uiState.fontStyle,
+                            onCellClick = viewModel::onCellClicked,
+                            onCellLongClick = viewModel::speak
+                        )
+                    }
                 }
 
                 item(key = "bottom_spacer") {
@@ -443,6 +584,7 @@ private fun ChartSectionHeader(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun KanaGridRow(
     columnCount: Int,
@@ -450,7 +592,8 @@ private fun KanaGridRow(
     script: KanaScript,
     statusFilter: ReviewFilterMode,
     fontStyle: KanaFontStyle,
-    onCellClick: (KanaItemWithProgress) -> Unit
+    onCellClick: (KanaItemWithProgress) -> Unit,
+    onCellLongClick: (KanaItemWithProgress) -> Unit
 ) {
     val byCol = items.associateBy { it.character.columnIndex }
     val isKorean = isKoreanLocale()
@@ -477,7 +620,10 @@ private fun KanaGridRow(
                         .heightIn(min = 70.dp)
                         .alpha(if (matchesFilter) 1f else 0.25f)
                         .clip(RoundedCornerShape(14.dp))
-                        .clickable { onCellClick(cellItem) },
+                        .combinedClickable(
+                            onClick = { onCellClick(cellItem) },
+                            onLongClick = { onCellLongClick(cellItem) }
+                        ),
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     border = BorderStroke(

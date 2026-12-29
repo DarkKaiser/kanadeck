@@ -118,7 +118,26 @@ fun KanaDeckApp() {
                 QuizScreen(onQuizInProgressChanged = { isQuizInProgress = it })
             }
             composable(TopLevelDestination.CHART.route) {
-                KanaChartScreen()
+                KanaChartScreen(
+                    onNavigateToFlashcard = {
+                        navController.navigate(TopLevelDestination.FLASHCARD.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onNavigateToQuiz = {
+                        navController.navigate(TopLevelDestination.QUIZ.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                )
             }
             composable(TopLevelDestination.SETTINGS.route) {
                 SettingsScreen()

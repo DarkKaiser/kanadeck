@@ -45,10 +45,15 @@ fun FilterBottomSheet(
     weakCount: Int,
     previewCardCount: (StudyFilter) -> Int,
     onApply: (StudyFilter) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    showReviewModeSection: Boolean = true
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var draft by remember(currentFilter) { mutableStateOf(currentFilter) }
+    var draft by remember(currentFilter, showReviewModeSection) {
+        mutableStateOf(
+            if (showReviewModeSection) currentFilter else currentFilter.copy(reviewFilterMode = ReviewFilterMode.ALL)
+        )
+    }
     val draftCardCount = previewCardCount(draft)
 
     ModalBottomSheet(
@@ -97,30 +102,32 @@ fun FilterBottomSheet(
                 )
             }
 
-            // 2. Review mode
-            SectionLabel(stringResource(R.string.filter_section_review))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = draft.reviewFilterMode == ReviewFilterMode.ALL,
-                    onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.ALL) },
-                    label = { Text(stringResource(R.string.review_all)) }
-                )
-                FilterChip(
-                    selected = draft.reviewFilterMode == ReviewFilterMode.BOOKMARKED,
-                    onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.BOOKMARKED) },
-                    label = { Text("${stringResource(R.string.review_bookmarked)} ($bookmarkedCount)") }
-                )
-                FilterChip(
-                    selected = draft.reviewFilterMode == ReviewFilterMode.WEAK,
-                    onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.WEAK) },
-                    label = { Text("${stringResource(R.string.review_weak)} ($weakCount)") }
-                )
+            // 2. Review mode (shown in Flashcard study only; Quiz has its own Question Pool chips)
+            if (showReviewModeSection) {
+                SectionLabel(stringResource(R.string.filter_section_review))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = draft.reviewFilterMode == ReviewFilterMode.ALL,
+                        onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.ALL) },
+                        label = { Text(stringResource(R.string.review_all)) }
+                    )
+                    FilterChip(
+                        selected = draft.reviewFilterMode == ReviewFilterMode.BOOKMARKED,
+                        onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.BOOKMARKED) },
+                        label = { Text("${stringResource(R.string.review_bookmarked)} ($bookmarkedCount)") }
+                    )
+                    FilterChip(
+                        selected = draft.reviewFilterMode == ReviewFilterMode.WEAK,
+                        onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.WEAK) },
+                        label = { Text("${stringResource(R.string.review_weak)} ($weakCount)") }
+                    )
+                }
             }
 
-            if (draft.reviewFilterMode != ReviewFilterMode.ALL) {
+            if (showReviewModeSection && draft.reviewFilterMode != ReviewFilterMode.ALL) {
                 Text(
                     text = stringResource(R.string.filter_review_hint),
                     style = MaterialTheme.typography.bodyMedium,

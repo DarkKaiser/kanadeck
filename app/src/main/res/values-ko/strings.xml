@@ -120,6 +120,10 @@
     <string name="chart_empty_bookmarked">즐겨찾기한 글자가 없습니다.</string>
     <string name="chart_empty_weak">취약 글자가 없습니다.</string>
     <string name="chart_show_all">전체 보기</string>
+    <string name="chart_progress_summary">학습 %1$d/%2$d자 · 평균 정답률 %3$d%%</string>
+    <string name="chart_progress_no_attempts">학습 0/%1$d자 · 길게 눌러 바로 듣기</string>
+    <string name="chart_study_filtered">이 글자 암기</string>
+    <string name="chart_quiz_filtered">퀴즈 풀기</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">환경설정</string>
