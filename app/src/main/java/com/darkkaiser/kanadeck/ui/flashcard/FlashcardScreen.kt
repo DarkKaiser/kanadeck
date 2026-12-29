@@ -71,12 +71,19 @@ import com.darkkaiser.kanadeck.ui.common.openTtsSettings
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FlashcardScreen(
+    refreshTrigger: Int = 0,
     viewModel: FlashcardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(refreshTrigger) {
+        if (refreshTrigger > 0) {
+            viewModel.refreshDeckIfNeeded()
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -160,12 +167,16 @@ fun FlashcardScreen(
                         onToggleAutoTts = { viewModel.setAutoPlayTts(!uiState.autoPlayTts) }
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    EmptyDeckView(
-                        filter = uiState.studyFilter,
-                        onResetFilter = viewModel::resetStudyFilter,
-                        onOpenFilter = { showFilterSheet = true },
-                        modifier = Modifier.weight(1f)
-                    )
+                    if (uiState.isLoaded) {
+                        EmptyDeckView(
+                            filter = uiState.studyFilter,
+                            onResetFilter = viewModel::resetStudyFilter,
+                            onOpenFilter = { showFilterSheet = true },
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             } else {
                 val progressRow: @Composable () -> Unit = {

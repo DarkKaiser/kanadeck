@@ -61,6 +61,7 @@ fun KanaDeckApp() {
     val currentDestination = backStackEntry?.destination
     var isQuizInProgress by rememberSaveable { mutableStateOf(false) }
     var quizResetTrigger by rememberSaveable { mutableIntStateOf(0) }
+    var flashcardRefreshTrigger by rememberSaveable { mutableIntStateOf(0) }
 
     val showBottomBar = !(
         currentDestination?.route == TopLevelDestination.QUIZ.route && isQuizInProgress
@@ -122,13 +123,14 @@ fun KanaDeckApp() {
                 .windowInsetsPadding(horizontalSafeInsets)
         ) {
             composable(TopLevelDestination.FLASHCARD.route) {
-                FlashcardScreen()
+                FlashcardScreen(refreshTrigger = flashcardRefreshTrigger)
             }
             composable(TopLevelDestination.QUIZ.route) {
                 QuizScreen(
                     resetToSetupTrigger = quizResetTrigger,
                     onQuizInProgressChanged = { isQuizInProgress = it },
                     onNavigateToFlashcard = {
+                        flashcardRefreshTrigger++
                         navController.navigate(TopLevelDestination.FLASHCARD.route) {
                             popUpTo(navController.graph.findStartDestination().id) {
                                 saveState = true
@@ -142,6 +144,7 @@ fun KanaDeckApp() {
             composable(TopLevelDestination.CHART.route) {
                 KanaChartScreen(
                     onNavigateToFlashcard = {
+                        flashcardRefreshTrigger++
                         navController.navigate(TopLevelDestination.FLASHCARD.route) {
                             popUpTo(navController.graph.findStartDestination().id) {
                                 saveState = true

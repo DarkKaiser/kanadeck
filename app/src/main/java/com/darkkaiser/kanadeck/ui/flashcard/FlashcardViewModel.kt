@@ -34,6 +34,7 @@ sealed interface FlashcardEvent {
 }
 
 data class FlashcardUiState(
+    val isLoaded: Boolean = false,
     val deck: List<FlashcardCard> = emptyList(),
     val currentIndex: Int = 0,
     val isFlipped: Boolean = false,
@@ -79,6 +80,7 @@ class FlashcardViewModel @Inject constructor(
     private var latestPreferences: UserPreferences = UserPreferences()
     private var appliedFilter: StudyFilter? = null
     private var appliedReviewSignature: Set<Int>? = null
+    private var pendingReviewRefresh: Boolean = false
 
     init {
         viewModelScope.launch {
@@ -104,9 +106,11 @@ class FlashcardViewModel @Inject constructor(
                 }
 
                 val shouldRebuildDeck = filterChanged ||
-                    (_uiState.value.deck.isEmpty() && reviewMembershipChanged)
+                    (_uiState.value.deck.isEmpty() && reviewMembershipChanged) ||
+                    (pendingReviewRefresh && reviewMembershipChanged)
 
                 if (shouldRebuildDeck) {
+                    pendingReviewRefresh = false
                     appliedFilter = prefs.studyFilter
                     appliedReviewSignature = when (prefs.studyFilter.reviewFilterMode) {
                         ReviewFilterMode.BOOKMARKED -> bookmarkedIds
@@ -119,6 +123,7 @@ class FlashcardViewModel @Inject constructor(
                     )
                     _uiState.update {
                         it.copy(
+                            isLoaded = true,
                             deck = newDeck,
                             currentIndex = 0,
                             isFlipped = false,
@@ -136,6 +141,7 @@ class FlashcardViewModel @Inject constructor(
                 } else {
                     _uiState.update {
                         it.copy(
+                            isLoaded = true,
                             progressMap = progressMap,
                             studyFilter = prefs.studyFilter,
                             alwaysShowReading = prefs.alwaysShowReading,
@@ -294,6 +300,46 @@ class FlashcardViewModel @Inject constructor(
                     _events.emit(FlashcardEvent.TtsUnavailable)
                 }
             }
+        }
+    }
+
+    fun refreshDeckIfNeeded() {
+        val items = latestAllItems
+        val prefs = latestPreferences
+        val mode = prefs.studyFilter.reviewFilterMode
+        if (mode == ReviewFilterMode.ALL) {
+            pendingReviewRefresh = false
+            return
+        }
+        if (items.isEmpty()) {
+            pendingReviewRefresh = true
+            return
+        }
+
+        val currentSignature = when (mode) {
+            ReviewFilterMode.BOOKMARKED -> items.filter { it.progress.isBookmarked }.map { it.character.id }.toSet()
+            ReviewFilterMode.WEAK -> items.filter { it.progress.needsReview }.map { it.character.id }.toSet()
+            ReviewFilterMode.ALL -> return
+        }
+
+        if (appliedFilter == prefs.studyFilter && appliedReviewSignature == currentSignature) {
+            pendingReviewRefresh = true
+            return
+        }
+
+        pendingReviewRefresh = false
+        appliedFilter = prefs.studyFilter
+        appliedReviewSignature = currentSignature
+        val newDeck = deckGenerator.buildShuffledDeck(
+            allItems = items,
+            filter = prefs.studyFilter
+        )
+        _uiState.update {
+            it.copy(
+                deck = newDeck,
+                currentIndex = 0,
+                isFlipped = false
+            )
         }
     }
 

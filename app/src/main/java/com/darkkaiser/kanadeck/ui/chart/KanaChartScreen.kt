@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -85,6 +86,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -871,12 +873,20 @@ private fun KanaCellCard(
             }
         )
     ) {
-        Box(modifier = Modifier.fillMaxSize().padding(vertical = 6.dp, horizontal = 2.dp)) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 12.dp, bottom = 6.dp, start = 2.dp, end = 2.dp)
+        ) {
+            val fontScale = LocalDensity.current.fontScale
+            val stackBothVertically = displayMode == ChartDisplayMode.BOTH &&
+                (maxWidth < 72.dp || fontScale > 1.2f)
+
             if (cellItem.progress.needsReview) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(4.dp)
+                        .padding(start = 2.dp)
                         .size(7.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.secondary)
@@ -889,34 +899,70 @@ private fun KanaCellCard(
                     tint = BookmarkGold,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(2.dp)
                         .size(13.dp)
                 )
             }
             Column(
-                modifier = Modifier.align(Alignment.Center),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(top = if (cellItem.progress.needsReview || cellItem.progress.isBookmarked) 4.dp else 0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (displayMode == ChartDisplayMode.BOTH) {
                     val isYoon = cellItem.character.hiragana.length > 1
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = cellItem.character.hiragana,
-                            fontFamily = kanaFont,
-                            fontSize = if (isYoon) 13.sp else 18.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = cellItem.character.katakana,
-                            fontFamily = kanaFont,
-                            fontSize = if (isYoon) 13.sp else 18.sp,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1
-                        )
+                    val bothFontSize = when {
+                        stackBothVertically && isYoon -> 14.sp
+                        stackBothVertically -> 17.sp
+                        isYoon -> 13.sp
+                        else -> 18.sp
+                    }
+                    if (stackBothVertically) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = cellItem.character.hiragana,
+                                fontFamily = kanaFont,
+                                fontSize = bothFontSize,
+                                lineHeight = bothFontSize * 1.15f,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = cellItem.character.katakana,
+                                fontFamily = kanaFont,
+                                fontSize = bothFontSize,
+                                lineHeight = bothFontSize * 1.15f,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    } else {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = cellItem.character.hiragana,
+                                fontFamily = kanaFont,
+                                fontSize = bothFontSize,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = cellItem.character.katakana,
+                                fontFamily = kanaFont,
+                                fontSize = bothFontSize,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 } else {
                     val displayText = if (displayMode == ChartDisplayMode.HIRAGANA) {
@@ -929,7 +975,9 @@ private fun KanaCellCard(
                         fontFamily = kanaFont,
                         fontSize = if (displayText.length > 1) 20.sp else 24.sp,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Text(

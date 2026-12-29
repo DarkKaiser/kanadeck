@@ -22,7 +22,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -36,10 +38,8 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,10 +50,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -321,88 +323,87 @@ private fun CardBottomActionBar(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            FilledTonalIconButton(
-                onClick = onSpeak,
-                modifier = Modifier.size(48.dp)
-            ) {
+        CardActionItem(
+            icon = Icons.AutoMirrored.Rounded.VolumeUp,
+            contentDescription = stringResource(R.string.cd_speak),
+            label = stringResource(R.string.flashcard_action_speak),
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            iconTint = MaterialTheme.colorScheme.primary,
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            onClick = onSpeak
+        )
+        CardActionItem(
+            icon = if (isWeak) Icons.Rounded.Flag else Icons.Outlined.Flag,
+            contentDescription = stringResource(R.string.cd_toggle_weak),
+            label = stringResource(
+                if (isWeak) R.string.flashcard_action_weak_active else R.string.flashcard_action_weak
+            ),
+            containerColor = if (isWeak) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            },
+            iconTint = if (isWeak) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+            labelColor = if (isWeak) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+            onClick = onToggleWeak
+        )
+        CardActionItem(
+            icon = if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarOutline,
+            contentDescription = stringResource(R.string.cd_bookmark),
+            label = stringResource(
+                if (isBookmarked) R.string.flashcard_action_bookmarked else R.string.flashcard_action_bookmark
+            ),
+            containerColor = if (isBookmarked) {
+                BookmarkGold.copy(alpha = 0.16f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            },
+            iconTint = if (isBookmarked) BookmarkGold else MaterialTheme.colorScheme.onSurfaceVariant,
+            labelColor = if (isBookmarked) BookmarkGold else MaterialTheme.colorScheme.onSurfaceVariant,
+            onClick = onToggleBookmark
+        )
+    }
+}
+
+@Composable
+private fun CardActionItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    label: String,
+    containerColor: androidx.compose.ui.graphics.Color,
+    iconTint: androidx.compose.ui.graphics.Color,
+    labelColor: androidx.compose.ui.graphics.Color,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .widthIn(min = 64.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+    ) {
+        Surface(
+            color = containerColor,
+            shape = CircleShape,
+            modifier = Modifier.size(48.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                    contentDescription = stringResource(R.string.cd_speak),
-                    tint = MaterialTheme.colorScheme.primary
+                    imageVector = icon,
+                    contentDescription = contentDescription,
+                    tint = iconTint
                 )
             }
-            Text(
-                text = stringResource(R.string.flashcard_action_speak),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp)
-            )
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            FilledTonalIconButton(
-                onClick = onToggleWeak,
-                colors = if (isWeak) {
-                    IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer
-                    )
-                } else {
-                    IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-                },
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = if (isWeak) Icons.Rounded.Flag else Icons.Outlined.Flag,
-                    contentDescription = stringResource(R.string.cd_toggle_weak),
-                    tint = if (isWeak) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Text(
-                text = stringResource(
-                    if (isWeak) R.string.flashcard_action_weak_active else R.string.flashcard_action_weak
-                ),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (isWeak) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp)
-            )
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            FilledTonalIconButton(
-                onClick = onToggleBookmark,
-                colors = if (isBookmarked) {
-                    IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = BookmarkGold.copy(alpha = 0.16f)
-                    )
-                } else {
-                    IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-                },
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarOutline,
-                    contentDescription = stringResource(R.string.cd_bookmark),
-                    tint = if (isBookmarked) BookmarkGold else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Text(
-                text = stringResource(
-                    if (isBookmarked) R.string.flashcard_action_bookmarked else R.string.flashcard_action_bookmark
-                ),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (isBookmarked) BookmarkGold else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp)
-            )
-        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = labelColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 4.dp)
+        )
     }
 }
 

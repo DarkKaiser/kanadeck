@@ -44,6 +44,7 @@ enum class QuizPhase {
 }
 
 data class QuizUiState(
+    val isLoaded: Boolean = false,
     val phase: QuizPhase = QuizPhase.SETUP,
     val selectedQuizType: QuizType = QuizType.KANA_TO_READING,
     val selectedSource: QuizSource = QuizSource.CURRENT_FILTER,
@@ -147,6 +148,7 @@ class QuizViewModel @Inject constructor(
                 _uiState.update { state ->
                     val syncWithPrefs = shouldRestore || state.phase == QuizPhase.SETUP
                     state.copy(
+                        isLoaded = true,
                         selectedQuizType = if (syncWithPrefs) prefs.lastQuizType else state.selectedQuizType,
                         selectedSource = if (syncWithPrefs) prefs.lastQuizSource else state.selectedSource,
                         selectedQuestionCount = if (syncWithPrefs) prefs.lastQuizQuestionCount else state.selectedQuestionCount,
@@ -263,8 +265,10 @@ class QuizViewModel @Inject constructor(
             )
         }
 
-        if (question.quizType != QuizType.LISTENING_TO_KANA) {
-            ttsManager.speak(question.target.hiragana)
+        val spokenUtteranceId = if (question.quizType != QuizType.LISTENING_TO_KANA) {
+            ttsManager.speakWithUtteranceId(question.target.hiragana)
+        } else {
+            null
         }
 
         viewModelScope.launch {
@@ -277,7 +281,11 @@ class QuizViewModel @Inject constructor(
         if (option.isCorrect && state.autoAdvanceOnCorrect) {
             autoAdvanceJob?.cancel()
             autoAdvanceJob = viewModelScope.launch {
-                delay(700L)
+                val minDelayJob = launch { delay(700L) }
+                if (spokenUtteranceId != null) {
+                    ttsManager.awaitUtteranceDone(spokenUtteranceId, timeoutMillis = 1800L)
+                }
+                minDelayJob.join()
                 nextQuestion()
             }
         }

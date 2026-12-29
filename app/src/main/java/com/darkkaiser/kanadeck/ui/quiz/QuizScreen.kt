@@ -542,13 +542,14 @@ private fun QuizSetupContent(
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (uiState.selectedPoolCount == 0) {
+                if (uiState.isLoaded && uiState.selectedPoolCount == 0) {
                     Text(
                         text = stringResource(R.string.quiz_empty_pool),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error
                     )
-                } else if (uiState.selectedQuizType == QuizType.LISTENING_TO_KANA &&
+                } else if (uiState.isLoaded &&
+                    uiState.selectedQuizType == QuizType.LISTENING_TO_KANA &&
                     uiState.ttsStatus != TtsStatus.READY
                 ) {
                     Text(

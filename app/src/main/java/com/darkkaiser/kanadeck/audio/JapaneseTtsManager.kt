@@ -2,11 +2,15 @@ package com.darkkaiser.kanadeck.audio
 
 import android.content.Context
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -29,6 +33,7 @@ class JapaneseTtsManager @Inject constructor(
     @Volatile
     private var speechRate: Float = 0.92f
     private val initLock = Any()
+    private val pendingUtterances = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
 
     init {
         initialize()
@@ -52,6 +57,24 @@ class JapaneseTtsManager @Inject constructor(
                             _status.value = TtsStatus.JAPANESE_NOT_SUPPORTED
                         } else {
                             engine.setSpeechRate(speechRate)
+                            engine.setOnUtteranceProgressListener(
+                                object : UtteranceProgressListener() {
+                                    override fun onStart(utteranceId: String?) {}
+
+                                    override fun onDone(utteranceId: String?) {
+                                        completeUtterance(utteranceId)
+                                    }
+
+                                    @Deprecated("Deprecated in Java")
+                                    override fun onError(utteranceId: String?) {
+                                        completeUtterance(utteranceId)
+                                    }
+
+                                    override fun onError(utteranceId: String?, errorCode: Int) {
+                                        completeUtterance(utteranceId)
+                                    }
+                                }
+                            )
                             _status.value = TtsStatus.READY
                         }
                     } else {
@@ -87,17 +110,54 @@ class JapaneseTtsManager @Inject constructor(
     }
 
     fun speak(text: String): Boolean {
-        if (_status.value != TtsStatus.READY) return false
-        val engine = tts ?: return false
-        val result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "kanadeck_${System.nanoTime()}")
-        return result == TextToSpeech.SUCCESS
+        return speakWithUtteranceId(text) != null
+    }
+
+    fun speakWithUtteranceId(text: String): String? {
+        if (_status.value != TtsStatus.READY) return null
+        val engine = tts ?: return null
+        completeAllPendingUtterances()
+        val utteranceId = "kanadeck_${System.nanoTime()}"
+        val deferred = CompletableDeferred<Unit>()
+        pendingUtterances[utteranceId] = deferred
+        val result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        if (result == TextToSpeech.SUCCESS) {
+            return utteranceId
+        }
+        pendingUtterances.remove(utteranceId)?.complete(Unit)
+        return null
+    }
+
+    suspend fun awaitUtteranceDone(utteranceId: String, timeoutMillis: Long = 1800L) {
+        val deferred = pendingUtterances[utteranceId] ?: return
+        try {
+            withTimeoutOrNull(timeoutMillis) {
+                deferred.await()
+            }
+        } finally {
+            pendingUtterances.remove(utteranceId)
+        }
+    }
+
+    private fun completeUtterance(utteranceId: String?) {
+        if (utteranceId == null) return
+        pendingUtterances.remove(utteranceId)?.complete(Unit)
+    }
+
+    private fun completeAllPendingUtterances() {
+        val keys = pendingUtterances.keys.toList()
+        for (key in keys) {
+            pendingUtterances.remove(key)?.complete(Unit)
+        }
     }
 
     fun stop() {
+        completeAllPendingUtterances()
         tts?.stop()
     }
 
     fun shutdown() {
+        completeAllPendingUtterances()
         tts?.stop()
         tts?.shutdown()
         tts = null
