@@ -46,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -105,7 +106,7 @@ fun FlipKanaCard(
     val densityValue = density.density
     val hapticFeedback = LocalHapticFeedback.current
     val coroutineScope = rememberCoroutineScope()
-    val rotation by animateFloatAsState(
+    val rotationState = animateFloatAsState(
         targetValue = if (isFlipped) 180f else 0f,
         animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
         label = "card_flip_rotation"
@@ -121,27 +122,36 @@ fun FlipKanaCard(
     val maxDragPx = with(density) { 220.dp.toPx() }
     val maxRightDragPx = if (canSwipePrevious) maxDragPx else with(density) { 36.dp.toPx() }
 
-    val currentOffsetX = dragOffsetAnimatable.value
-    val isBackVisible = rotation > 90f
-    val dragProgress = (currentOffsetX / swipeThresholdPx).coerceIn(-1f, 1f)
-    val reachedSwipeThreshold = currentOffsetX < -swipeThresholdPx ||
-        (canSwipePrevious && currentOffsetX > swipeThresholdPx)
-    val showNextHint = currentOffsetX < -hintAppearPx
-    val showPrevHint = canSwipePrevious && currentOffsetX > hintAppearPx
+    val isBackVisible by remember {
+        derivedStateOf { rotationState.value > 90f }
+    }
+    val reachedSwipeThreshold by remember(canSwipePrevious, swipeThresholdPx) {
+        derivedStateOf {
+            val offsetX = dragOffsetAnimatable.value
+            offsetX < -swipeThresholdPx || (canSwipePrevious && offsetX > swipeThresholdPx)
+        }
+    }
+    val showNextHint by remember(hintAppearPx) {
+        derivedStateOf { dragOffsetAnimatable.value < -hintAppearPx }
+    }
+    val showPrevHint by remember(canSwipePrevious, hintAppearPx) {
+        derivedStateOf { canSwipePrevious && dragOffsetAnimatable.value > hintAppearPx }
+    }
 
     BoxWithConstraints(
         modifier = modifier
-            .offset { IntOffset(currentOffsetX.roundToInt(), 0) }
             .pointerInput(card.key, canSwipePrevious, vibrateOnSwipe) {
                 val velocityTracker = VelocityTracker()
+                var dragX = 0f
                 detectHorizontalDragGestures(
                     onDragStart = {
                         velocityTracker.resetTracking()
                         hasTriggeredSwipeHaptic = false
+                        dragX = dragOffsetAnimatable.value
                     },
                     onDragEnd = {
                         val velocityX = velocityTracker.calculateVelocity().x
-                        val offset = dragOffsetAnimatable.value
+                        val offset = dragX
                         val shouldSwipeNext = offset < -swipeThresholdPx ||
                             (offset <= -minFlingDistancePx && velocityX <= -flingVelocityPx)
                         val shouldSwipePrev = canSwipePrevious && (
@@ -154,6 +164,7 @@ fun FlipKanaCard(
                             shouldSwipeNext -> onSwipeNext()
                             shouldSwipePrev -> onSwipePrevious()
                         }
+                        dragX = 0f
                         coroutineScope.launch {
                             dragOffsetAnimatable.animateTo(0f, tween(durationMillis = 160))
                         }
@@ -161,19 +172,20 @@ fun FlipKanaCard(
                     onDragCancel = {
                         velocityTracker.resetTracking()
                         hasTriggeredSwipeHaptic = false
+                        dragX = 0f
                         coroutineScope.launch {
                             dragOffsetAnimatable.animateTo(0f, tween(durationMillis = 160))
                         }
                     },
                     onHorizontalDrag = { change, dragAmount ->
                         velocityTracker.addPosition(change.uptimeMillis, change.position)
-                        val current = dragOffsetAnimatable.value
-                        val effectiveDelta = if (!canSwipePrevious && dragAmount > 0f && current >= 0f) {
+                        val effectiveDelta = if (!canSwipePrevious && dragAmount > 0f && dragX >= 0f) {
                             dragAmount * 0.2f
                         } else {
                             dragAmount
                         }
-                        val target = (current + effectiveDelta).coerceIn(-maxDragPx, maxRightDragPx)
+                        val target = (dragX + effectiveDelta).coerceIn(-maxDragPx, maxRightDragPx)
+                        dragX = target
                         val nowReachedThreshold = target < -swipeThresholdPx ||
                             (canSwipePrevious && target > swipeThresholdPx)
                         if (nowReachedThreshold && !hasTriggeredSwipeHaptic) {
@@ -190,8 +202,10 @@ fun FlipKanaCard(
                     }
                 )
             }
+            .offset { IntOffset(dragOffsetAnimatable.value.roundToInt(), 0) }
             .graphicsLayer {
-                rotationY = rotation
+                val dragProgress = (dragOffsetAnimatable.value / swipeThresholdPx).coerceIn(-1f, 1f)
+                rotationY = rotationState.value
                 rotationZ = dragProgress * 4f
                 cameraDistance = 14f * densityValue
             }

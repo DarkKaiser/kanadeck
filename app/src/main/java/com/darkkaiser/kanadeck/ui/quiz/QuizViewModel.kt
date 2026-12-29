@@ -1,14 +1,17 @@
 package com.darkkaiser.kanadeck.ui.quiz
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.darkkaiser.kanadeck.audio.JapaneseTtsManager
 import com.darkkaiser.kanadeck.audio.TtsStatus
+import com.darkkaiser.kanadeck.data.catalog.KanaCatalog
 import com.darkkaiser.kanadeck.data.local.prefs.UserPreferencesRepository
 import com.darkkaiser.kanadeck.data.model.KanaCharacter
 import com.darkkaiser.kanadeck.data.model.KanaFontStyle
 import com.darkkaiser.kanadeck.data.model.KanaItemWithProgress
 import com.darkkaiser.kanadeck.data.model.KanaProgress
+import com.darkkaiser.kanadeck.data.model.KanaScript
 import com.darkkaiser.kanadeck.data.model.QuizSource
 import com.darkkaiser.kanadeck.data.model.QuizType
 import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
@@ -17,10 +20,12 @@ import com.darkkaiser.kanadeck.data.model.UserPreferences
 import com.darkkaiser.kanadeck.data.repository.KanaRepository
 import com.darkkaiser.kanadeck.domain.FlashcardDeckGenerator
 import com.darkkaiser.kanadeck.domain.QuizGenerator
+import com.darkkaiser.kanadeck.domain.QuizOption
 import com.darkkaiser.kanadeck.domain.QuizQuestion
 import com.darkkaiser.kanadeck.util.HapticFeedbackHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -101,6 +106,7 @@ data class QuizUiState(
 
 @HiltViewModel
 class QuizViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
     private val kanaRepository: KanaRepository,
     private val preferencesRepository: UserPreferencesRepository,
     private val deckGenerator: FlashcardDeckGenerator,
@@ -109,17 +115,122 @@ class QuizViewModel @Inject constructor(
     private val hapticFeedbackHelper: HapticFeedbackHelper
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(QuizUiState())
+    private companion object {
+        const val KEY_PHASE = "quiz_phase"
+        const val KEY_QUIZ_TYPE = "quiz_type"
+        const val KEY_SOURCE = "quiz_source"
+        const val KEY_QUESTION_COUNT = "quiz_question_count"
+        const val KEY_CURRENT_INDEX = "quiz_current_index"
+        const val KEY_SELECTED_OPTION_INDEX = "quiz_selected_option_index"
+        const val KEY_CORRECT_COUNT = "quiz_correct_count"
+        const val KEY_MISSED_IDS = "quiz_missed_ids"
+        const val KEY_QUESTIONS = "quiz_questions"
+    }
+
+    private val _uiState = MutableStateFlow(restoreInitialState())
     val uiState: StateFlow<QuizUiState> = _uiState.asStateFlow()
 
-    private val _events = MutableSharedFlow<QuizEvent>()
+    private val _events = MutableSharedFlow<QuizEvent>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
     val events: SharedFlow<QuizEvent> = _events.asSharedFlow()
 
     private var latestAllItems: List<KanaItemWithProgress> = emptyList()
     private var latestStudyFilter: StudyFilter = StudyFilter()
     private var latestPreferences: UserPreferences = UserPreferences()
     private var autoAdvanceJob: Job? = null
-    private var hasRestoredQuizPrefs: Boolean = false
+    private var hasRestoredQuizPrefs: Boolean = _uiState.value.phase != QuizPhase.SETUP
+
+    private fun restoreInitialState(): QuizUiState {
+        val phase = savedStateHandle.get<String>(KEY_PHASE)
+            ?.let { runCatching { QuizPhase.valueOf(it) }.getOrNull() }
+            ?: QuizPhase.SETUP
+        if (phase == QuizPhase.SETUP) return QuizUiState()
+
+        val restoredQuestions = savedStateHandle.get<ArrayList<String>>(KEY_QUESTIONS)
+            ?.mapNotNull { deserializeQuestion(it) }
+            .orEmpty()
+        if (restoredQuestions.isEmpty()) return QuizUiState()
+
+        val quizType = savedStateHandle.get<String>(KEY_QUIZ_TYPE)
+            ?.let { runCatching { QuizType.valueOf(it) }.getOrNull() }
+            ?: QuizType.KANA_TO_READING
+        val source = savedStateHandle.get<String>(KEY_SOURCE)
+            ?.let { runCatching { QuizSource.valueOf(it) }.getOrNull() }
+            ?: QuizSource.CURRENT_FILTER
+        val rawQuestionCount = savedStateHandle.get<Int>(KEY_QUESTION_COUNT)
+        val questionCount = if (rawQuestionCount == null || rawQuestionCount < 0) null else rawQuestionCount
+        val currentIdx = (savedStateHandle.get<Int>(KEY_CURRENT_INDEX) ?: 0)
+            .coerceIn(0, restoredQuestions.lastIndex)
+        val rawSelected = savedStateHandle.get<Int>(KEY_SELECTED_OPTION_INDEX)
+        val selectedOptionIndex = rawSelected?.takeIf { it >= 0 }
+        val correctCount = savedStateHandle.get<Int>(KEY_CORRECT_COUNT) ?: 0
+        val missedCharacters = savedStateHandle.get<IntArray>(KEY_MISSED_IDS)
+            ?.toList()
+            ?.mapNotNull { KanaCatalog.findById(it) }
+            .orEmpty()
+
+        return QuizUiState(
+            phase = phase,
+            selectedQuizType = quizType,
+            selectedSource = source,
+            selectedQuestionCount = questionCount,
+            questions = restoredQuestions,
+            currentQuestionIndex = currentIdx,
+            selectedOptionIndex = selectedOptionIndex,
+            correctAnswersCount = correctCount,
+            missedCharacters = missedCharacters
+        )
+    }
+
+    private fun persistQuizState(state: QuizUiState) {
+        savedStateHandle[KEY_PHASE] = state.phase.name
+        savedStateHandle[KEY_QUIZ_TYPE] = state.selectedQuizType.name
+        savedStateHandle[KEY_SOURCE] = state.selectedSource.name
+        savedStateHandle[KEY_QUESTION_COUNT] = state.selectedQuestionCount ?: -1
+        savedStateHandle[KEY_CURRENT_INDEX] = state.currentQuestionIndex
+        savedStateHandle[KEY_SELECTED_OPTION_INDEX] = state.selectedOptionIndex ?: -1
+        savedStateHandle[KEY_CORRECT_COUNT] = state.correctAnswersCount
+        savedStateHandle[KEY_MISSED_IDS] = state.missedCharacters.map { it.id }.toIntArray()
+        savedStateHandle[KEY_QUESTIONS] = if (state.phase == QuizPhase.SETUP) {
+            null
+        } else {
+            ArrayList(state.questions.map { serializeQuestion(it) })
+        }
+    }
+
+    private fun serializeQuestion(question: QuizQuestion): String {
+        val optionsPart = question.options.joinToString(",") { opt ->
+            "${opt.character.id}:${opt.script.name}:${if (opt.isCorrect) 1 else 0}"
+        }
+        return "${question.index}|${question.target.id}|${question.script.name}|${question.quizType.name}|$optionsPart"
+    }
+
+    private fun deserializeQuestion(raw: String): QuizQuestion? {
+        val parts = raw.split("|")
+        if (parts.size != 5) return null
+        val index = parts[0].toIntOrNull() ?: return null
+        val target = parts[1].toIntOrNull()?.let { KanaCatalog.findById(it) } ?: return null
+        val script = runCatching { KanaScript.valueOf(parts[2]) }.getOrNull() ?: return null
+        val quizType = runCatching { QuizType.valueOf(parts[3]) }.getOrNull() ?: return null
+        val options = parts[4].split(",").mapNotNull { token ->
+            val fields = token.split(":")
+            if (fields.size != 3) return@mapNotNull null
+            val character = fields[0].toIntOrNull()?.let { KanaCatalog.findById(it) } ?: return@mapNotNull null
+            val optScript = runCatching { KanaScript.valueOf(fields[1]) }.getOrNull() ?: return@mapNotNull null
+            val isCorrect = fields[2] == "1"
+            QuizOption(character = character, script = optScript, isCorrect = isCorrect)
+        }
+        if (options.isEmpty()) return null
+        return QuizQuestion(
+            index = index,
+            target = target,
+            script = script,
+            quizType = quizType,
+            options = options
+        )
+    }
 
     init {
         viewModelScope.launch {
@@ -250,7 +361,7 @@ class QuizViewModel @Inject constructor(
         if (questions.isEmpty()) return
 
         _uiState.update {
-            it.copy(
+            val next = it.copy(
                 phase = QuizPhase.IN_PROGRESS,
                 questions = questions,
                 currentQuestionIndex = 0,
@@ -258,6 +369,8 @@ class QuizViewModel @Inject constructor(
                 correctAnswersCount = 0,
                 missedCharacters = emptyList()
             )
+            persistQuizState(next)
+            next
         }
 
         if (state.selectedQuizType == QuizType.LISTENING_TO_KANA) {
@@ -282,11 +395,13 @@ class QuizViewModel @Inject constructor(
         }
 
         _uiState.update {
-            it.copy(
+            val next = it.copy(
                 selectedOptionIndex = optionIndex,
                 correctAnswersCount = if (option.isCorrect) it.correctAnswersCount + 1 else it.correctAnswersCount,
                 missedCharacters = updatedMissed
             )
+            persistQuizState(next)
+            next
         }
 
         val spokenUtteranceId = if (question.quizType != QuizType.LISTENING_TO_KANA && state.autoPlayQuizTts) {
@@ -322,14 +437,20 @@ class QuizViewModel @Inject constructor(
         if (state.phase != QuizPhase.IN_PROGRESS) return
 
         if (state.isLastQuestion) {
-            _uiState.update { it.copy(phase = QuizPhase.RESULT) }
+            _uiState.update {
+                val next = it.copy(phase = QuizPhase.RESULT)
+                persistQuizState(next)
+                next
+            }
         } else {
             val nextIdx = state.currentQuestionIndex + 1
             _uiState.update {
-                it.copy(
+                val next = it.copy(
                     currentQuestionIndex = nextIdx,
                     selectedOptionIndex = null
                 )
+                persistQuizState(next)
+                next
             }
             val nextQuestion = state.questions.getOrNull(nextIdx)
             if (nextQuestion != null && nextQuestion.quizType == QuizType.LISTENING_TO_KANA) {
@@ -386,7 +507,7 @@ class QuizViewModel @Inject constructor(
         autoAdvanceJob?.cancel()
         ttsManager.stop()
         _uiState.update {
-            it.copy(
+            val next = it.copy(
                 phase = QuizPhase.SETUP,
                 selectedQuizType = latestPreferences.lastQuizType,
                 selectedSource = latestPreferences.lastQuizSource,
@@ -397,6 +518,8 @@ class QuizViewModel @Inject constructor(
                 correctAnswersCount = 0,
                 missedCharacters = emptyList()
             )
+            persistQuizState(next)
+            next
         }
     }
 }

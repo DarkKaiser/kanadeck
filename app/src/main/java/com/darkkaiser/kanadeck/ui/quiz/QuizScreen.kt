@@ -86,7 +86,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
 import com.darkkaiser.kanadeck.R
 import com.darkkaiser.kanadeck.audio.TtsStatus
 import com.darkkaiser.kanadeck.data.model.KanaCharacter
@@ -102,6 +104,7 @@ import com.darkkaiser.kanadeck.ui.common.openTtsSettings
 import com.darkkaiser.kanadeck.ui.flashcard.FilterBottomSheet
 import com.darkkaiser.kanadeck.ui.theme.BookmarkGold
 import com.darkkaiser.kanadeck.ui.theme.toFontFamily
+import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -134,6 +137,10 @@ fun QuizScreen(
         }
     }
 
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        viewModel.cancelAutoAdvance()
+    }
+
     BackHandler(enabled = uiState.phase == QuizPhase.IN_PROGRESS) {
         viewModel.cancelAutoAdvance()
         showExitDialog = true
@@ -143,7 +150,8 @@ fun QuizScreen(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.events.collect { event ->
+        viewModel.events.collectLatest { event ->
+            snackbarHostState.currentSnackbarData?.dismiss()
             if (event is QuizEvent.TtsUnavailable) {
                 val result = snackbarHostState.showSnackbar(
                     message = context.getString(R.string.tts_unavailable_snackbar),

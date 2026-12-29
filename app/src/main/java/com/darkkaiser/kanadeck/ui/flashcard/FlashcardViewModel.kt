@@ -16,6 +16,7 @@ import com.darkkaiser.kanadeck.domain.FlashcardCard
 import com.darkkaiser.kanadeck.domain.FlashcardDeckGenerator
 import com.darkkaiser.kanadeck.util.HapticFeedbackHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -73,7 +75,10 @@ class FlashcardViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(FlashcardUiState())
     val uiState: StateFlow<FlashcardUiState> = _uiState.asStateFlow()
 
-    private val _events = MutableSharedFlow<FlashcardEvent>()
+    private val _events = MutableSharedFlow<FlashcardEvent>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
     val events: SharedFlow<FlashcardEvent> = _events.asSharedFlow()
 
     private data class ShuffleSnapshot(
@@ -86,7 +91,6 @@ class FlashcardViewModel @Inject constructor(
     private var latestPreferences: UserPreferences = UserPreferences()
     private var appliedFilter: StudyFilter? = null
     private var appliedReviewSignature: Set<Int>? = null
-    private var pendingReviewRefresh: Boolean = false
     private var lastShuffleSnapshot: ShuffleSnapshot? = null
 
     init {
@@ -113,11 +117,9 @@ class FlashcardViewModel @Inject constructor(
                 }
 
                 val shouldRebuildDeck = filterChanged ||
-                    (_uiState.value.deck.isEmpty() && reviewMembershipChanged) ||
-                    (pendingReviewRefresh && reviewMembershipChanged)
+                    (_uiState.value.deck.isEmpty() && reviewMembershipChanged)
 
                 if (shouldRebuildDeck) {
-                    pendingReviewRefresh = false
                     lastShuffleSnapshot = null
                     appliedFilter = prefs.studyFilter
                     appliedReviewSignature = when (prefs.studyFilter.reviewFilterMode) {
@@ -341,43 +343,39 @@ class FlashcardViewModel @Inject constructor(
     }
 
     fun refreshDeckIfNeeded() {
-        val items = latestAllItems
-        val prefs = latestPreferences
-        val mode = prefs.studyFilter.reviewFilterMode
-        if (mode == ReviewFilterMode.ALL) {
-            pendingReviewRefresh = false
-            return
-        }
-        if (items.isEmpty()) {
-            pendingReviewRefresh = true
-            return
-        }
+        viewModelScope.launch {
+            val items = kanaRepository.observeAllKanaWithProgress().first()
+            val prefs = preferencesRepository.userPreferences.first()
+            latestAllItems = items
+            latestPreferences = prefs
 
-        val currentSignature = when (mode) {
-            ReviewFilterMode.BOOKMARKED -> items.filter { it.progress.isBookmarked }.map { it.character.id }.toSet()
-            ReviewFilterMode.WEAK -> items.filter { it.progress.needsReview }.map { it.character.id }.toSet()
-            ReviewFilterMode.ALL -> return
-        }
+            val mode = prefs.studyFilter.reviewFilterMode
+            if (mode == ReviewFilterMode.ALL) return@launch
 
-        if (appliedFilter == prefs.studyFilter && appliedReviewSignature == currentSignature) {
-            pendingReviewRefresh = true
-            return
-        }
+            val currentSignature = when (mode) {
+                ReviewFilterMode.BOOKMARKED -> items.filter { it.progress.isBookmarked }.map { it.character.id }.toSet()
+                ReviewFilterMode.WEAK -> items.filter { it.progress.needsReview }.map { it.character.id }.toSet()
+                ReviewFilterMode.ALL -> return@launch
+            }
 
-        pendingReviewRefresh = false
-        lastShuffleSnapshot = null
-        appliedFilter = prefs.studyFilter
-        appliedReviewSignature = currentSignature
-        val newDeck = deckGenerator.buildShuffledDeck(
-            allItems = items,
-            filter = prefs.studyFilter
-        )
-        _uiState.update {
-            it.copy(
-                deck = newDeck,
-                currentIndex = 0,
-                isFlipped = false
+            if (appliedFilter == prefs.studyFilter && appliedReviewSignature == currentSignature) {
+                return@launch
+            }
+
+            lastShuffleSnapshot = null
+            appliedFilter = prefs.studyFilter
+            appliedReviewSignature = currentSignature
+            val newDeck = deckGenerator.buildShuffledDeck(
+                allItems = items,
+                filter = prefs.studyFilter
             )
+            _uiState.update {
+                it.copy(
+                    deck = newDeck,
+                    currentIndex = 0,
+                    isFlipped = false
+                )
+            }
         }
     }
 

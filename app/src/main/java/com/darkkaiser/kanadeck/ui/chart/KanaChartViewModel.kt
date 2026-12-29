@@ -1,5 +1,6 @@
 package com.darkkaiser.kanadeck.ui.chart
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.darkkaiser.kanadeck.audio.JapaneseTtsManager
@@ -12,14 +13,15 @@ import com.darkkaiser.kanadeck.data.model.QuizSource
 import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.data.repository.KanaRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -51,19 +53,36 @@ data class KanaChartUiState(
 
 @HiltViewModel
 class KanaChartViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
     private val kanaRepository: KanaRepository,
     private val preferencesRepository: UserPreferencesRepository,
     private val ttsManager: JapaneseTtsManager
 ) : ViewModel() {
 
-    private val statusFilter = MutableStateFlow(ReviewFilterMode.ALL)
-    private val searchQuery = MutableStateFlow("")
-    private val selectedCharacterId = MutableStateFlow<Int?>(null)
-    private val detailNavigationIds = MutableStateFlow<List<Int>>(emptyList())
+    private companion object {
+        const val KEY_STATUS_FILTER = "chart_status_filter"
+        const val KEY_SEARCH_QUERY = "chart_search_query"
+        const val KEY_SELECTED_CHARACTER_ID = "chart_selected_character_id"
+        const val KEY_DETAIL_NAV_IDS = "chart_detail_nav_ids"
+    }
+
+    private val statusFilter: StateFlow<ReviewFilterMode> = savedStateHandle
+        .getStateFlow(KEY_STATUS_FILTER, ReviewFilterMode.ALL.name)
+        .map { raw -> runCatching { ReviewFilterMode.valueOf(raw) }.getOrDefault(ReviewFilterMode.ALL) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ReviewFilterMode.ALL)
+    private val searchQuery: StateFlow<String> = savedStateHandle.getStateFlow(KEY_SEARCH_QUERY, "")
+    private val selectedCharacterId: StateFlow<Int?> = savedStateHandle.getStateFlow(KEY_SELECTED_CHARACTER_ID, null)
+    private val detailNavigationIds: StateFlow<List<Int>> = savedStateHandle
+        .getStateFlow<IntArray?>(KEY_DETAIL_NAV_IDS, null)
+        .map { it?.toList().orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private var latestFilteredOrderedIds: List<Int> = emptyList()
 
-    private val _events = MutableSharedFlow<KanaChartEvent>()
+    private val _events = MutableSharedFlow<KanaChartEvent>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
     val events: SharedFlow<KanaChartEvent> = _events.asSharedFlow()
 
     val uiState: StateFlow<KanaChartUiState> = combine(
@@ -153,16 +172,16 @@ class KanaChartViewModel @Inject constructor(
     }
 
     fun selectStatusFilter(mode: ReviewFilterMode) {
-        statusFilter.value = mode
+        savedStateHandle[KEY_STATUS_FILTER] = mode.name
     }
 
     fun updateSearchQuery(query: String) {
-        searchQuery.value = query
+        savedStateHandle[KEY_SEARCH_QUERY] = query
     }
 
     fun onCellClicked(item: KanaItemWithProgress) {
-        detailNavigationIds.value = latestFilteredOrderedIds
-        selectedCharacterId.value = item.character.id
+        savedStateHandle[KEY_DETAIL_NAV_IDS] = latestFilteredOrderedIds.toIntArray()
+        savedStateHandle[KEY_SELECTED_CHARACTER_ID] = item.character.id
         if (!ttsManager.speak(item.character.hiragana)) {
             viewModelScope.launch { _events.emit(KanaChartEvent.TtsUnavailable) }
         }
@@ -176,15 +195,15 @@ class KanaChartViewModel @Inject constructor(
         if (currentIdx == -1) return
         val targetId = navIds.getOrNull(currentIdx + delta) ?: return
         val target = uiState.value.allItems.firstOrNull { it.character.id == targetId } ?: return
-        selectedCharacterId.value = target.character.id
+        savedStateHandle[KEY_SELECTED_CHARACTER_ID] = target.character.id
         if (!ttsManager.speak(target.character.hiragana)) {
             viewModelScope.launch { _events.emit(KanaChartEvent.TtsUnavailable) }
         }
     }
 
     fun dismissDetail() {
-        selectedCharacterId.value = null
-        detailNavigationIds.value = emptyList()
+        savedStateHandle[KEY_SELECTED_CHARACTER_ID] = null
+        savedStateHandle[KEY_DETAIL_NAV_IDS] = null
     }
 
     fun speak(item: KanaItemWithProgress) {

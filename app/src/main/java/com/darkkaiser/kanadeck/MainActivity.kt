@@ -60,6 +60,11 @@ class MainActivity : ComponentActivity() {
         ttsManager.reinitializeIfNeeded()
     }
 
+    override fun onStop() {
+        super.onStop()
+        ttsManager.stop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

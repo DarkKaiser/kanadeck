@@ -70,6 +70,7 @@ import com.darkkaiser.kanadeck.data.model.KanaRow
 import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.data.model.StudyFilter
 import com.darkkaiser.kanadeck.ui.common.openTtsSettings
+import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,13 +96,13 @@ fun FlashcardScreen(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.events.collect { event ->
+        viewModel.events.collectLatest { event ->
+            snackbarHostState.currentSnackbarData?.dismiss()
             when (event) {
                 FlashcardEvent.RoundCompleted -> {
                     snackbarHostState.showSnackbar(context.getString(R.string.round_completed_snackbar))
                 }
                 FlashcardEvent.DeckShuffled -> {
-                    snackbarHostState.currentSnackbarData?.dismiss()
                     val result = snackbarHostState.showSnackbar(
                         message = context.getString(R.string.action_shuffled_snackbar),
                         actionLabel = context.getString(R.string.action_undo)

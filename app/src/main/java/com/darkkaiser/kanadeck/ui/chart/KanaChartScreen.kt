@@ -112,6 +112,7 @@ import com.darkkaiser.kanadeck.ui.common.localizedName
 import com.darkkaiser.kanadeck.ui.common.openTtsSettings
 import com.darkkaiser.kanadeck.ui.theme.BookmarkGold
 import com.darkkaiser.kanadeck.ui.theme.toFontFamily
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
@@ -223,7 +224,8 @@ fun KanaChartScreen(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.events.collect { event ->
+        viewModel.events.collectLatest { event ->
+            snackbarHostState.currentSnackbarData?.dismiss()
             if (event is KanaChartEvent.TtsUnavailable) {
                 val result = snackbarHostState.showSnackbar(
                     message = context.getString(R.string.tts_unavailable_snackbar),
@@ -366,6 +368,14 @@ fun KanaChartScreen(
                 .padding(innerPadding)
         ) {
             val isLandscape = maxWidth > maxHeight
+            val fontScale = LocalDensity.current.fontScale
+            val gridContentWidthDp = (maxWidth - 32.dp).value
+            val cellWidth5Col = (gridContentWidthDp - 24f) / 5f
+            val cellWidth3Col = (gridContentWidthDp - 12f) / 3f
+            val stackBothFor5Col = uiState.displayMode == ChartDisplayMode.BOTH &&
+                (cellWidth5Col < 72f || fontScale > 1.2f)
+            val stackBothFor3Col = uiState.displayMode == ChartDisplayMode.BOTH &&
+                (cellWidth3Col < 72f || fontScale > 1.2f)
             Column(modifier = Modifier.fillMaxSize()) {
                 if (isSearchActive) {
                     OutlinedTextField(
@@ -443,6 +453,7 @@ fun KanaChartScreen(
                                     columnCount = cols,
                                     items = rowItems,
                                     displayMode = uiState.displayMode,
+                                    stackBothVertically = if (cols == 3) stackBothFor3Col else stackBothFor5Col,
                                     fontStyle = uiState.fontStyle,
                                     onCellClick = { item ->
                                         focusManager.clearFocus()
@@ -716,6 +727,7 @@ fun KanaChartScreen(
                             columnCount = 5,
                             items = rowItems,
                             displayMode = uiState.displayMode,
+                            stackBothVertically = stackBothFor5Col,
                             statusFilter = uiState.statusFilter,
                             fontStyle = uiState.fontStyle,
                             onCellClick = { item ->
@@ -748,6 +760,7 @@ fun KanaChartScreen(
                             columnCount = 5,
                             items = rowItems,
                             displayMode = uiState.displayMode,
+                            stackBothVertically = stackBothFor5Col,
                             statusFilter = uiState.statusFilter,
                             fontStyle = uiState.fontStyle,
                             onCellClick = { item ->
@@ -780,6 +793,7 @@ fun KanaChartScreen(
                             columnCount = 3,
                             items = rowItems,
                             displayMode = uiState.displayMode,
+                            stackBothVertically = stackBothFor3Col,
                             statusFilter = uiState.statusFilter,
                             fontStyle = uiState.fontStyle,
                             onCellClick = { item ->
@@ -852,6 +866,7 @@ private fun SearchResultGridRow(
     columnCount: Int,
     items: List<KanaItemWithProgress>,
     displayMode: ChartDisplayMode,
+    stackBothVertically: Boolean,
     fontStyle: KanaFontStyle,
     onCellClick: (KanaItemWithProgress) -> Unit,
     onCellLongClick: (KanaItemWithProgress) -> Unit
@@ -871,6 +886,7 @@ private fun SearchResultGridRow(
                 KanaCellCard(
                     cellItem = cellItem,
                     displayMode = displayMode,
+                    stackBothVertically = stackBothVertically,
                     isMatchesFilter = true,
                     isKorean = isKorean,
                     kanaFont = kanaFont,
@@ -889,12 +905,13 @@ private fun KanaGridRow(
     columnCount: Int,
     items: List<KanaItemWithProgress>,
     displayMode: ChartDisplayMode,
+    stackBothVertically: Boolean,
     statusFilter: ReviewFilterMode,
     fontStyle: KanaFontStyle,
     onCellClick: (KanaItemWithProgress) -> Unit,
     onCellLongClick: (KanaItemWithProgress) -> Unit
 ) {
-    val byCol = items.associateBy { it.character.columnIndex }
+    val byCol = remember(items) { items.associateBy { it.character.columnIndex } }
     val isKorean = isKoreanLocale()
     val kanaFont = fontStyle.toFontFamily()
 
@@ -915,6 +932,7 @@ private fun KanaGridRow(
                 KanaCellCard(
                     cellItem = cellItem,
                     displayMode = displayMode,
+                    stackBothVertically = stackBothVertically,
                     isMatchesFilter = matchesFilter,
                     isKorean = isKorean,
                     kanaFont = kanaFont,
@@ -932,6 +950,7 @@ private fun KanaGridRow(
 private fun KanaCellCard(
     cellItem: KanaItemWithProgress,
     displayMode: ChartDisplayMode,
+    stackBothVertically: Boolean,
     isMatchesFilter: Boolean,
     isKorean: Boolean,
     kanaFont: androidx.compose.ui.text.font.FontFamily,
@@ -964,14 +983,11 @@ private fun KanaCellCard(
             }
         )
     ) {
-        BoxWithConstraints(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = 12.dp, bottom = 6.dp, start = 2.dp, end = 2.dp)
         ) {
-            val fontScale = LocalDensity.current.fontScale
-            val stackBothVertically = displayMode == ChartDisplayMode.BOTH &&
-                (maxWidth < 72.dp || fontScale > 1.2f)
 
             if (cellItem.progress.needsReview) {
                 Box(

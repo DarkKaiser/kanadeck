@@ -69,6 +69,7 @@ import com.darkkaiser.kanadeck.data.model.ThemeMode
 import com.darkkaiser.kanadeck.data.model.TtsSpeechRate
 import com.darkkaiser.kanadeck.ui.common.openTtsSettings
 import com.darkkaiser.kanadeck.ui.theme.toFontFamily
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 private enum class ClearDialogType {
@@ -93,7 +94,8 @@ fun SettingsScreen(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.events.collect { event ->
+        viewModel.events.collectLatest { event ->
+            snackbarHostState.currentSnackbarData?.dismiss()
             when (event) {
                 SettingsEvent.DataCleared -> {
                     snackbarHostState.showSnackbar(context.getString(R.string.settings_cleared_snackbar))

@@ -11,6 +11,7 @@ import com.darkkaiser.kanadeck.data.model.TtsSpeechRate
 import com.darkkaiser.kanadeck.data.model.UserPreferences
 import com.darkkaiser.kanadeck.data.repository.KanaRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -41,7 +42,10 @@ class SettingsViewModel @Inject constructor(
             initialValue = UserPreferences()
         )
 
-    private val _events = MutableSharedFlow<SettingsEvent>()
+    private val _events = MutableSharedFlow<SettingsEvent>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
     val events: SharedFlow<SettingsEvent> = _events.asSharedFlow()
 
     fun setAlwaysShowReading(enabled: Boolean) {

@@ -33,58 +33,81 @@ class JapaneseTtsManager @Inject constructor(
     @Volatile
     private var speechRate: Float = 0.92f
     private val initLock = Any()
+    private var initGeneration: Long = 0L
+    private var pendingInitStatus: Int? = null
     private val pendingUtterances = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
 
     init {
-        initialize()
+        synchronized(initLock) {
+            initializeLocked()
+        }
     }
 
-    private fun initialize() {
-        synchronized(initLock) {
-            _status.value = TtsStatus.INITIALIZING
-            runCatching {
-                val newEngine = TextToSpeech(context) { initStatus ->
-                    if (initStatus == TextToSpeech.SUCCESS) {
-                        val engine = tts
-                        if (engine == null) {
-                            _status.value = TtsStatus.ERROR
-                            return@TextToSpeech
-                        }
-                        val langResult = engine.setLanguage(Locale.JAPANESE)
-                        if (langResult == TextToSpeech.LANG_MISSING_DATA ||
-                            langResult == TextToSpeech.LANG_NOT_SUPPORTED
-                        ) {
-                            _status.value = TtsStatus.JAPANESE_NOT_SUPPORTED
-                        } else {
-                            engine.setSpeechRate(speechRate)
-                            engine.setOnUtteranceProgressListener(
-                                object : UtteranceProgressListener() {
-                                    override fun onStart(utteranceId: String?) {}
-
-                                    override fun onDone(utteranceId: String?) {
-                                        completeUtterance(utteranceId)
-                                    }
-
-                                    @Deprecated("Deprecated in Java")
-                                    override fun onError(utteranceId: String?) {
-                                        completeUtterance(utteranceId)
-                                    }
-
-                                    override fun onError(utteranceId: String?, errorCode: Int) {
-                                        completeUtterance(utteranceId)
-                                    }
-                                }
-                            )
-                            _status.value = TtsStatus.READY
-                        }
-                    } else {
-                        _status.value = TtsStatus.ERROR
+    private fun initializeLocked() {
+        val generation = ++initGeneration
+        pendingInitStatus = null
+        _status.value = TtsStatus.INITIALIZING
+        runCatching {
+            val newEngine = TextToSpeech(context) { initStatus ->
+                synchronized(initLock) {
+                    if (generation != initGeneration) return@synchronized
+                    val engine = tts
+                    if (engine == null) {
+                        // 생성자 반환 전 동기 콜백이 먼저 호출된 경우 결과만 보류
+                        pendingInitStatus = initStatus
+                        return@synchronized
                     }
+                    handleInitResultLocked(engine, initStatus)
                 }
-                tts = newEngine
-            }.onFailure {
-                _status.value = TtsStatus.ERROR
             }
+            tts = newEngine
+            val deferredStatus = pendingInitStatus
+            if (deferredStatus != null && generation == initGeneration) {
+                pendingInitStatus = null
+                handleInitResultLocked(newEngine, deferredStatus)
+            }
+        }.onFailure {
+            tts = null
+            pendingInitStatus = null
+            _status.value = TtsStatus.ERROR
+        }
+    }
+
+    private fun handleInitResultLocked(engine: TextToSpeech, initStatus: Int) {
+        if (initStatus != TextToSpeech.SUCCESS) {
+            _status.value = TtsStatus.ERROR
+            return
+        }
+        runCatching {
+            val langResult = engine.setLanguage(Locale.JAPANESE)
+            if (langResult == TextToSpeech.LANG_MISSING_DATA ||
+                langResult == TextToSpeech.LANG_NOT_SUPPORTED
+            ) {
+                _status.value = TtsStatus.JAPANESE_NOT_SUPPORTED
+            } else {
+                engine.setSpeechRate(speechRate)
+                engine.setOnUtteranceProgressListener(
+                    object : UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) {}
+
+                        override fun onDone(utteranceId: String?) {
+                            completeUtterance(utteranceId)
+                        }
+
+                        @Deprecated("Deprecated in Java")
+                        override fun onError(utteranceId: String?) {
+                            completeUtterance(utteranceId)
+                        }
+
+                        override fun onError(utteranceId: String?, errorCode: Int) {
+                            completeUtterance(utteranceId)
+                        }
+                    }
+                )
+                _status.value = TtsStatus.READY
+            }
+        }.onFailure {
+            _status.value = TtsStatus.ERROR
         }
     }
 
@@ -97,16 +120,16 @@ class JapaneseTtsManager @Inject constructor(
         synchronized(initLock) {
             val recheck = _status.value
             if (recheck == TtsStatus.READY || recheck == TtsStatus.INITIALIZING) return
-            tts?.stop()
-            tts?.shutdown()
+            runCatching { tts?.stop() }
+            runCatching { tts?.shutdown() }
             tts = null
+            initializeLocked()
         }
-        initialize()
     }
 
     fun setSpeechRate(rate: Float) {
         speechRate = rate
-        tts?.setSpeechRate(rate)
+        runCatching { tts?.setSpeechRate(rate) }
     }
 
     fun speak(text: String): Boolean {
@@ -120,7 +143,9 @@ class JapaneseTtsManager @Inject constructor(
         val utteranceId = "kanadeck_${System.nanoTime()}"
         val deferred = CompletableDeferred<Unit>()
         pendingUtterances[utteranceId] = deferred
-        val result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        val result = runCatching {
+            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        }.getOrDefault(TextToSpeech.ERROR)
         if (result == TextToSpeech.SUCCESS) {
             return utteranceId
         }
@@ -153,13 +178,17 @@ class JapaneseTtsManager @Inject constructor(
 
     fun stop() {
         completeAllPendingUtterances()
-        tts?.stop()
+        runCatching { tts?.stop() }
     }
 
     fun shutdown() {
         completeAllPendingUtterances()
-        tts?.stop()
-        tts?.shutdown()
-        tts = null
+        synchronized(initLock) {
+            initGeneration++
+            pendingInitStatus = null
+            runCatching { tts?.stop() }
+            runCatching { tts?.shutdown() }
+            tts = null
+        }
     }
 }
