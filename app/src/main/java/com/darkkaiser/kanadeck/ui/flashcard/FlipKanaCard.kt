@@ -26,10 +26,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -67,6 +70,7 @@ import com.darkkaiser.kanadeck.ui.common.localizedChipLabel
 import com.darkkaiser.kanadeck.ui.common.localizedName
 import com.darkkaiser.kanadeck.ui.theme.BookmarkGold
 import com.darkkaiser.kanadeck.ui.theme.toFontFamily
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
@@ -77,6 +81,7 @@ fun FlipKanaCard(
     alwaysShowReading: Boolean,
     fontStyle: KanaFontStyle,
     canSwipePrevious: Boolean,
+    isLastCard: Boolean = false,
     onFlip: () -> Unit,
     onSwipeNext: () -> Unit,
     onSwipePrevious: () -> Unit,
@@ -100,8 +105,13 @@ fun FlipKanaCard(
     )
 
     val swipeThresholdPx = 110f * density
+    val hintAppearPx = 24f * density
     val maxRightDragPx = if (canSwipePrevious) 220f * density else 36f * density
     val isBackVisible = rotation > 90f
+    val dragProgress = (animatedOffsetX / swipeThresholdPx).coerceIn(-1f, 1f)
+    val reachedSwipeThreshold = abs(dragOffsetX) >= swipeThresholdPx
+    val showNextHint = dragOffsetX < -hintAppearPx
+    val showPrevHint = canSwipePrevious && dragOffsetX > hintAppearPx
 
     Box(
         modifier = modifier
@@ -128,6 +138,7 @@ fun FlipKanaCard(
             }
             .graphicsLayer {
                 rotationY = rotation
+                rotationZ = dragProgress * 4f
                 cameraDistance = 14f * density
             }
             .clickable(
@@ -176,6 +187,73 @@ fun FlipKanaCard(
                         onToggleBookmark = onToggleBookmark,
                         onToggleWeak = onToggleWeak
                     )
+                }
+            }
+        }
+
+        if (showNextHint || showPrevHint) {
+            val isNext = showNextHint
+            val badgeContainer = if (reachedSwipeThreshold) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)
+            }
+            val badgeContent = if (reachedSwipeThreshold) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            val badgeIcon = when {
+                !isNext -> Icons.AutoMirrored.Rounded.ArrowBack
+                isLastCard -> Icons.Rounded.Refresh
+                else -> Icons.AutoMirrored.Rounded.ArrowForward
+            }
+            val badgeText = when {
+                !isNext -> stringResource(R.string.flashcard_swipe_prev_hint)
+                isLastCard -> stringResource(R.string.flashcard_swipe_reshuffle_hint)
+                else -> stringResource(R.string.flashcard_swipe_next_hint)
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        if (isBackVisible) rotationY = 180f
+                    }
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
+            ) {
+                Surface(
+                    color = badgeContainer,
+                    shape = RoundedCornerShape(999.dp),
+                    modifier = Modifier.align(if (isNext) Alignment.TopEnd else Alignment.TopStart)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (!isNext) {
+                            Icon(
+                                imageVector = badgeIcon,
+                                contentDescription = null,
+                                tint = badgeContent,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                        Text(
+                            text = badgeText,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = badgeContent,
+                            maxLines = 1
+                        )
+                        if (isNext) {
+                            Icon(
+                                imageVector = badgeIcon,
+                                contentDescription = null,
+                                tint = badgeContent,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -243,52 +321,86 @@ private fun CardBottomActionBar(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        FilledTonalIconButton(
-            onClick = onSpeak,
-            modifier = Modifier.size(48.dp)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                contentDescription = stringResource(R.string.cd_speak),
-                tint = MaterialTheme.colorScheme.primary
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            FilledTonalIconButton(
+                onClick = onSpeak,
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                    contentDescription = stringResource(R.string.cd_speak),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+            Text(
+                text = stringResource(R.string.flashcard_action_speak),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp)
             )
         }
-        FilledTonalIconButton(
-            onClick = onToggleWeak,
-            colors = if (isWeak) {
-                IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            FilledTonalIconButton(
+                onClick = onToggleWeak,
+                colors = if (isWeak) {
+                    IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer
+                    )
+                } else {
+                    IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                },
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = if (isWeak) Icons.Rounded.Flag else Icons.Outlined.Flag,
+                    contentDescription = stringResource(R.string.cd_toggle_weak),
+                    tint = if (isWeak) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            } else {
-                IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            },
-            modifier = Modifier.size(48.dp)
-        ) {
-            Icon(
-                imageVector = if (isWeak) Icons.Rounded.Flag else Icons.Outlined.Flag,
-                contentDescription = stringResource(R.string.cd_toggle_weak),
-                tint = if (isWeak) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            Text(
+                text = stringResource(
+                    if (isWeak) R.string.flashcard_action_weak_active else R.string.flashcard_action_weak
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (isWeak) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp)
             )
         }
-        FilledTonalIconButton(
-            onClick = onToggleBookmark,
-            colors = if (isBookmarked) {
-                IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = BookmarkGold.copy(alpha = 0.16f)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            FilledTonalIconButton(
+                onClick = onToggleBookmark,
+                colors = if (isBookmarked) {
+                    IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = BookmarkGold.copy(alpha = 0.16f)
+                    )
+                } else {
+                    IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                },
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarOutline,
+                    contentDescription = stringResource(R.string.cd_bookmark),
+                    tint = if (isBookmarked) BookmarkGold else MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            } else {
-                IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            },
-            modifier = Modifier.size(48.dp)
-        ) {
-            Icon(
-                imageVector = if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarOutline,
-                contentDescription = stringResource(R.string.cd_bookmark),
-                tint = if (isBookmarked) BookmarkGold else MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            Text(
+                text = stringResource(
+                    if (isBookmarked) R.string.flashcard_action_bookmarked else R.string.flashcard_action_bookmark
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (isBookmarked) BookmarkGold else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp)
             )
         }
     }

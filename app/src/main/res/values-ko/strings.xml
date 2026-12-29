@@ -45,6 +45,14 @@
     <string name="action_reshuffle_round">다시 섞기</string>
     <string name="flashcard_quick_reading">발음 표시</string>
     <string name="flashcard_quick_auto_tts">자동 재생</string>
+    <string name="flashcard_action_speak">발음</string>
+    <string name="flashcard_action_weak">취약</string>
+    <string name="flashcard_action_weak_active">복습</string>
+    <string name="flashcard_action_bookmark">저장</string>
+    <string name="flashcard_action_bookmarked">저장됨</string>
+    <string name="flashcard_swipe_next_hint">다음 카드</string>
+    <string name="flashcard_swipe_reshuffle_hint">다시 섞기</string>
+    <string name="flashcard_swipe_prev_hint">이전 카드</string>
     <string name="cd_speak">발음 듣기</string>
     <string name="cd_bookmark">즐겨찾기 전환</string>
     <string name="badge_weak">복습 필요</string>
@@ -100,6 +108,7 @@
     <string name="quiz_result_perfect">완벽합니다! 모든 문제를 맞혔어요.</string>
     <string name="quiz_result_missed_title">틀린 글자 (%1$d개)</string>
     <string name="quiz_retry_missed">틀린 글자만 다시 풀기 (%1$d개)</string>
+    <string name="quiz_review_missed_flashcards">카드로 복습</string>
     <string name="quiz_new_quiz">새 퀴즈</string>
     <string name="quiz_exit_confirm_title">퀴즈를 종료할까요?</string>
     <string name="quiz_exit_confirm_body">진행 중인 퀴즈는 종료되며, 이미 푼 문제의 정오답 기록은 유지됩니다.</string>

@@ -25,7 +25,8 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,10 +50,13 @@ fun FilterBottomSheet(
     showReviewModeSection: Boolean = true
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var draft by remember(currentFilter, showReviewModeSection) {
-        mutableStateOf(
-            if (showReviewModeSection) currentFilter else currentFilter.copy(reviewFilterMode = ReviewFilterMode.ALL)
-        )
+    val initialDraft = if (showReviewModeSection) {
+        currentFilter
+    } else {
+        currentFilter.copy(reviewFilterMode = ReviewFilterMode.ALL)
+    }
+    var draft by rememberSaveable(currentFilter, showReviewModeSection, stateSaver = StudyFilterSaver) {
+        mutableStateOf(initialDraft)
     }
     val draftCardCount = previewCardCount(draft)
 
@@ -264,3 +268,38 @@ private fun SectionLabel(text: String) {
         color = MaterialTheme.colorScheme.onSurface
     )
 }
+
+private val StudyFilterSaver = listSaver<StudyFilter, Any>(
+    save = { filter ->
+        listOf(
+            filter.includeHiragana,
+            filter.includeKatakana,
+            filter.includeSeion,
+            filter.includeDakuonHandakuon,
+            filter.includeYoon,
+            filter.selectedRows.joinToString(",") { it.name },
+            filter.reviewFilterMode.name
+        )
+    },
+    restore = { saved ->
+        val rawRows = saved[5] as String
+        val selectedRows = if (rawRows.isBlank()) {
+            emptySet()
+        } else {
+            rawRows.split(",").mapNotNull { name ->
+                runCatching { KanaRow.valueOf(name) }.getOrNull()
+            }.toSet()
+        }
+        StudyFilter(
+            includeHiragana = saved[0] as Boolean,
+            includeKatakana = saved[1] as Boolean,
+            includeSeion = saved[2] as Boolean,
+            includeDakuonHandakuon = saved[3] as Boolean,
+            includeYoon = saved[4] as Boolean,
+            selectedRows = selectedRows,
+            reviewFilterMode = runCatching {
+                ReviewFilterMode.valueOf(saved[6] as String)
+            }.getOrDefault(ReviewFilterMode.ALL)
+        )
+    }
+)

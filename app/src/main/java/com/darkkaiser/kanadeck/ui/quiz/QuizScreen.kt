@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -28,12 +29,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
@@ -41,6 +44,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -100,6 +104,7 @@ import com.darkkaiser.kanadeck.ui.theme.toFontFamily
 fun QuizScreen(
     resetToSetupTrigger: Int = 0,
     onQuizInProgressChanged: (Boolean) -> Unit = {},
+    onNavigateToFlashcard: () -> Unit = {},
     viewModel: QuizViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -245,6 +250,9 @@ fun QuizScreen(
                     onSpeakCharacter = viewModel::speakCharacter,
                     onToggleBookmark = viewModel::toggleBookmark,
                     onRetryMissed = viewModel::retryMissedCharacters,
+                    onReviewMissedInFlashcards = {
+                        viewModel.prepareWeakFlashcardReview(onNavigateToFlashcard)
+                    },
                     onNewQuiz = viewModel::resetToSetup
                 )
             }
@@ -540,6 +548,24 @@ private fun QuizSetupContent(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error
                     )
+                } else if (uiState.selectedQuizType == QuizType.LISTENING_TO_KANA &&
+                    uiState.ttsStatus != TtsStatus.READY
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (uiState.ttsStatus == TtsStatus.INITIALIZING) {
+                                R.string.quiz_listening_tts_initializing
+                            } else {
+                                R.string.settings_tts_status_unavailable
+                            }
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (uiState.ttsStatus == TtsStatus.INITIALIZING) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        }
+                    )
                 }
 
                 Button(
@@ -790,6 +816,7 @@ private fun QuizInProgressContent(
             .padding(bottom = 18.dp)
     ) {
         val isLandscape = maxWidth > maxHeight
+        val isCompactHeight = !isLandscape && maxHeight < 580.dp
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -822,10 +849,26 @@ private fun QuizInProgressContent(
                             .verticalScroll(rememberScrollState())
                     )
                 }
+            } else if (isCompactHeight) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    promptCard(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 140.dp)
+                    )
+                    controlsColumn(Modifier.fillMaxWidth())
+                }
             } else {
                 promptCard(
                     Modifier
                         .fillMaxWidth()
+                        .heightIn(min = 140.dp)
                         .weight(1f)
                 )
                 controlsColumn(Modifier.fillMaxWidth())
@@ -1050,34 +1093,52 @@ private fun QuizOptionButton(
         color = containerColor,
         border = BorderStroke(if (isAnswered && (option.isCorrect || isSelected)) 2.dp else 1.dp, borderColor)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = mainText,
-                fontFamily = if (isReadingOption) MaterialTheme.typography.titleLarge.fontFamily else fontStyle.toFontFamily(),
-                fontSize = when {
-                    isReadingOption -> 22.sp
-                    mainText.length > 1 -> 26.sp
-                    else -> 32.sp
-                },
-                fontWeight = if (isReadingOption) FontWeight.SemiBold else FontWeight.Normal,
-                color = contentColor,
-                textAlign = TextAlign.Center
-            )
-            if (subText != null) {
-                Text(
-                    text = subText,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = contentColor.copy(alpha = 0.8f),
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+        Box(modifier = Modifier.fillMaxWidth()) {
+            if (isAnswered && (option.isCorrect || isSelected)) {
+                Icon(
+                    imageVector = if (option.isCorrect) Icons.Rounded.CheckCircle else Icons.Rounded.Cancel,
+                    contentDescription = null,
+                    tint = if (option.isCorrect) {
+                        MaterialTheme.colorScheme.tertiary
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .size(18.dp)
                 )
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.Center)
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = mainText,
+                    fontFamily = if (isReadingOption) MaterialTheme.typography.titleLarge.fontFamily else fontStyle.toFontFamily(),
+                    fontSize = when {
+                        isReadingOption -> 22.sp
+                        mainText.length > 1 -> 26.sp
+                        else -> 32.sp
+                    },
+                    fontWeight = if (isReadingOption) FontWeight.SemiBold else FontWeight.Normal,
+                    color = contentColor,
+                    textAlign = TextAlign.Center
+                )
+                if (subText != null) {
+                    Text(
+                        text = subText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = contentColor.copy(alpha = 0.8f),
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
@@ -1089,108 +1150,112 @@ private fun QuizResultContent(
     onSpeakCharacter: (KanaCharacter) -> Unit,
     onToggleBookmark: (Int) -> Unit,
     onRetryMissed: () -> Unit,
+    onReviewMissedInFlashcards: () -> Unit,
     onNewQuiz: () -> Unit
 ) {
     val isKorean = isKoreanLocale()
     val kanaFont = uiState.fontStyle.toFontFamily()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
-        Surface(
-            color = MaterialTheme.colorScheme.primaryContainer,
-            shape = RoundedCornerShape(24.dp),
-            modifier = Modifier.fillMaxWidth()
+    Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = "${uiState.accuracyPercent}%",
-                    style = MaterialTheme.typography.displayLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                Text(
-                    text = stringResource(
-                        R.string.quiz_result_score,
-                        uiState.correctAnswersCount,
-                        uiState.questions.size,
-                        uiState.accuracyPercent
-                    ),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                if (uiState.missedCharacters.isEmpty()) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
-                        text = stringResource(R.string.quiz_result_perfect),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                        text = "${uiState.accuracyPercent}%",
+                        style = MaterialTheme.typography.displayLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
+                    Text(
+                        text = stringResource(
+                            R.string.quiz_result_score,
+                            uiState.correctAnswersCount,
+                            uiState.questions.size,
+                            uiState.accuracyPercent
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    if (uiState.missedCharacters.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.quiz_result_perfect),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                        )
+                    }
                 }
             }
-        }
 
-        if (uiState.missedCharacters.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.quiz_result_missed_title, uiState.missedCharacters.size),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                uiState.missedCharacters.forEach { character ->
-                    val isBookmarked = uiState.progressMap[character.id]?.isBookmarked == true
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+            if (uiState.missedCharacters.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.quiz_result_missed_title, uiState.missedCharacters.size),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    uiState.missedCharacters.forEach { character ->
+                        val isBookmarked = uiState.progressMap[character.id]?.isBookmarked == true
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
                             Row(
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(
-                                    text = "${character.hiragana} / ${character.katakana}",
-                                    fontFamily = kanaFont,
-                                    fontSize = 22.sp,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = character.formattedReading(isKorean),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Row {
-                                IconButton(onClick = { onSpeakCharacter(character) }) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                        contentDescription = stringResource(R.string.cd_speak),
-                                        tint = MaterialTheme.colorScheme.primary
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    Text(
+                                        text = "${character.hiragana} / ${character.katakana}",
+                                        fontFamily = kanaFont,
+                                        fontSize = 22.sp,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = character.formattedReading(isKorean),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                IconButton(onClick = { onToggleBookmark(character.id) }) {
-                                    Icon(
-                                        imageVector = if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarOutline,
-                                        contentDescription = stringResource(R.string.cd_bookmark),
-                                        tint = if (isBookmarked) BookmarkGold else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                Row {
+                                    IconButton(onClick = { onSpeakCharacter(character) }) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                            contentDescription = stringResource(R.string.cd_speak),
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    IconButton(onClick = { onToggleBookmark(character.id) }) {
+                                        Icon(
+                                            imageVector = if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarOutline,
+                                            contentDescription = stringResource(R.string.cd_bookmark),
+                                            tint = if (isBookmarked) BookmarkGold else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1198,29 +1263,88 @@ private fun QuizResultContent(
                 }
             }
 
-            Button(
-                onClick = onRetryMissed,
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+
+        // Sticky bottom CTA
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Surface(
+            color = MaterialTheme.colorScheme.background,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp),
-                shape = RoundedCornerShape(16.dp)
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(imageVector = Icons.Rounded.Refresh, contentDescription = null)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.quiz_retry_missed, uiState.missedCharacters.size))
+                if (uiState.missedCharacters.isNotEmpty()) {
+                    Button(
+                        onClick = onRetryMissed,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Icon(imageVector = Icons.Rounded.Refresh, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.quiz_retry_missed, uiState.missedCharacters.size),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        FilledTonalButton(
+                            onClick = onReviewMissedInFlashcards,
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Style,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.quiz_review_missed_flashcards),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onNewQuiz,
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.quiz_new_quiz),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = onNewQuiz,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Text(stringResource(R.string.quiz_new_quiz))
+                    }
+                }
             }
         }
-
-        OutlinedButton(
-            onClick = onNewQuiz,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Text(stringResource(R.string.quiz_new_quiz))
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
     }
 }

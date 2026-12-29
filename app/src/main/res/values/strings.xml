@@ -45,6 +45,14 @@
     <string name="action_reshuffle_round">Reshuffle</string>
     <string name="flashcard_quick_reading">Reading</string>
     <string name="flashcard_quick_auto_tts">Auto-play</string>
+    <string name="flashcard_action_speak">Listen</string>
+    <string name="flashcard_action_weak">Weak</string>
+    <string name="flashcard_action_weak_active">Review</string>
+    <string name="flashcard_action_bookmark">Save</string>
+    <string name="flashcard_action_bookmarked">Saved</string>
+    <string name="flashcard_swipe_next_hint">Next</string>
+    <string name="flashcard_swipe_reshuffle_hint">Reshuffle</string>
+    <string name="flashcard_swipe_prev_hint">Previous</string>
     <string name="cd_speak">Listen pronunciation</string>
     <string name="cd_bookmark">Toggle bookmark</string>
     <string name="badge_weak">Needs Review</string>
@@ -100,6 +108,7 @@
     <string name="quiz_result_perfect">Perfect score! Great job.</string>
     <string name="quiz_result_missed_title">Missed Characters (%1$d)</string>
     <string name="quiz_retry_missed">Retry Missed (%1$d)</string>
+    <string name="quiz_review_missed_flashcards">Study Cards</string>
     <string name="quiz_new_quiz">New Quiz</string>
     <string name="quiz_exit_confirm_title">Exit Quiz?</string>
     <string name="quiz_exit_confirm_body">Current quiz progress will be discarded, while already answered items remain saved.</string>

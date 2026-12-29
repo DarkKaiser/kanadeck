@@ -344,6 +344,7 @@ fun KanaChartScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
+                            .imePadding()
                             .padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {

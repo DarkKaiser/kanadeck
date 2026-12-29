@@ -25,11 +25,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -58,8 +59,8 @@ fun KanaDeckApp() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    var isQuizInProgress by remember { mutableStateOf(false) }
-    var quizResetTrigger by remember { mutableIntStateOf(0) }
+    var isQuizInProgress by rememberSaveable { mutableStateOf(false) }
+    var quizResetTrigger by rememberSaveable { mutableIntStateOf(0) }
 
     val showBottomBar = !(
         currentDestination?.route == TopLevelDestination.QUIZ.route && isQuizInProgress
@@ -97,7 +98,14 @@ fun KanaDeckApp() {
                                     contentDescription = stringResource(destination.labelRes)
                                 )
                             },
-                            label = { Text(text = stringResource(destination.labelRes)) }
+                            label = {
+                                Text(
+                                    text = stringResource(destination.labelRes),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         )
                     }
                 }
@@ -119,7 +127,16 @@ fun KanaDeckApp() {
             composable(TopLevelDestination.QUIZ.route) {
                 QuizScreen(
                     resetToSetupTrigger = quizResetTrigger,
-                    onQuizInProgressChanged = { isQuizInProgress = it }
+                    onQuizInProgressChanged = { isQuizInProgress = it },
+                    onNavigateToFlashcard = {
+                        navController.navigate(TopLevelDestination.FLASHCARD.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
                 )
             }
             composable(TopLevelDestination.CHART.route) {

@@ -285,6 +285,7 @@ class QuizViewModel @Inject constructor(
 
     fun nextQuestion() {
         autoAdvanceJob?.cancel()
+        ttsManager.stop()
         val state = _uiState.value
         if (state.phase != QuizPhase.IN_PROGRESS) return
 
@@ -332,6 +333,13 @@ class QuizViewModel @Inject constructor(
         val missedIds = _uiState.value.missedCharacters.map { it.id }.toSet()
         if (missedIds.isEmpty()) return
         startQuiz(customCharacterIds = missedIds)
+    }
+
+    fun prepareWeakFlashcardReview(onReady: () -> Unit) {
+        viewModelScope.launch {
+            preferencesRepository.setReviewFilterMode(ReviewFilterMode.WEAK)
+            onReady()
+        }
     }
 
     fun stopTts() {
