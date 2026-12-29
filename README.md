@@ -48,11 +48,12 @@
 # 단위 테스트
 .\gradlew.bat testDebugUnitTest
 
-# Debug APK 빌드 (app/build/outputs/apk/debug/KanaDeck-v<versionName>-b<versionCode>-debug.apk)
+# Debug APK 빌드 (app/build/outputs/apk/debug/kanadeck-v<versionName>-b<versionCode>-debug.apk)
 .\gradlew.bat assembleDebug
 
-# Release APK 빌드 (app/build/outputs/apk/release/KanaDeck-v<versionName>-b<versionCode>-release.apk)
+# Release APK / Google Play용 AAB 빌드 (서명 설정 시 자동 서명)
 .\gradlew.bat assembleRelease
+.\gradlew.bat bundleRelease
 
 # Android Lint 검사
 .\gradlew.bat lintDebug

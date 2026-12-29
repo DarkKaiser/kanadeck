@@ -39,17 +39,26 @@ val releaseStoreFile = releaseStoreFilePath
 val releaseStorePassword = localPropOrSecretOrEnv("RELEASE_STORE_PASSWORD")
 val releaseKeyAlias = localPropOrSecretOrEnv("RELEASE_KEY_ALIAS")
 val releaseKeyPassword = localPropOrSecretOrEnv("RELEASE_KEY_PASSWORD")
+fun computeGitVersionCode(): Int {
+    return runCatching {
+        providers.exec {
+            commandLine("git", "rev-list", "--count", "HEAD")
+            workingDir = rootProject.projectDir
+        }.standardOutput.asText.get().trim().toInt()
+    }.getOrDefault(1).coerceAtLeast(1)
+}
+
 val hasReleaseSigning = releaseStoreFile != null &&
-    releaseStoreFile.exists() &&
+    releaseStoreFile.isFile &&
     releaseStorePassword.isNotBlank() &&
     releaseKeyAlias.isNotBlank() &&
     releaseKeyPassword.isNotBlank()
 
-val appVersionCode = 1
+val appVersionCode = computeGitVersionCode()
 val appVersionName = "1.0.0"
 
 base {
-    archivesName.set("${rootProject.name}-v$appVersionName-b$appVersionCode")
+    archivesName.set("kanadeck-v$appVersionName-b$appVersionCode")
 }
 
 android {

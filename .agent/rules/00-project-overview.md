@@ -34,13 +34,16 @@ trigger: always_on
 
 ## 빌드·테스트·린트 명령어
 Gradle 9.6.0 실행 시 JDK 17+ (Android Studio 내장 JBR 등) 환경이 필요합니다.
+- **APK/AAB 파일명 및 조건부 릴리스 서명**: `base.archivesName` 설정으로 `kanadeck-v<versionName>-b<versionCode>-<debug|release>.apk/.aab` 단일 파일이 생성됩니다. `local.properties` → `secrets/android/local.secrets.properties` → 환경변수 순으로 `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`와 키스토어(`secrets/android/release.jks`)가 모두 존재할 때만 자동 서명되며, 미설정 시 unsigned로 빌드됩니다.
 
 ```powershell
 # 단위 테스트
 .\gradlew.bat testDebugUnitTest --no-daemon
 
-# Debug APK 빌드
+# Debug / Release APK 및 Google Play용 AAB 빌드
 .\gradlew.bat assembleDebug --no-daemon
+.\gradlew.bat assembleRelease --no-daemon
+.\gradlew.bat bundleRelease --no-daemon
 
 # Android Lint 검사
 .\gradlew.bat lintDebug --no-daemon
