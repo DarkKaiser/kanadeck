@@ -149,6 +149,9 @@
     <string name="chart_progress_no_attempts">Studied 0/%1$d · Long-press a cell to listen</string>
     <string name="chart_study_filtered">Study these</string>
     <string name="chart_quiz_filtered">Take quiz</string>
+    <string name="chart_section_seion">Basic</string>
+    <string name="chart_section_dakuon">Voiced</string>
+    <string name="chart_section_yoon">Combo</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>

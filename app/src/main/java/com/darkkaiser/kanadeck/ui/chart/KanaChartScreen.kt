@@ -318,23 +318,25 @@ fun KanaChartScreen(
         }
 
         val sectionJumpBar: @Composable (isSticky: Boolean) -> Unit = { isSticky ->
-            Row(
+            val sections = listOf(
+                Triple(0, R.string.chart_section_seion, seionHeaderIndex),
+                Triple(1, R.string.chart_section_dakuon, dakuonHeaderIndex),
+                Triple(2, R.string.chart_section_yoon, yoonHeaderIndex)
+            )
+            LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.background)
                     .onSizeChanged { size ->
                         stickyHeaderHeightPx = if (isSticky) size.height else 0
                     }
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                    .padding(vertical = 2.dp),
+                contentPadding = PaddingValues(horizontal = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val sections = listOf(
-                    Triple(0, R.string.category_seion, seionHeaderIndex),
-                    Triple(1, R.string.category_dakuon, dakuonHeaderIndex),
-                    Triple(2, R.string.category_yoon, yoonHeaderIndex)
-                )
-                sections.forEach { (idx, labelRes, targetIndex) ->
+                items(count = sections.size, key = { sections[it].first }) { itemIdx ->
+                    val (idx, labelRes, targetIndex) = sections[itemIdx]
                     FilterChip(
                         selected = activeSectionIndex == idx,
                         onClick = {
@@ -350,12 +352,9 @@ fun KanaChartScreen(
                                 text = stringResource(labelRes),
                                 maxLines = 1,
                                 softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
+                                overflow = TextOverflow.Ellipsis
                             )
-                        },
-                        modifier = Modifier.weight(1f)
+                        }
                     )
                 }
             }
