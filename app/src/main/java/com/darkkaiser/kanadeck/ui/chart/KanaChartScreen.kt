@@ -52,6 +52,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -70,6 +71,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -328,39 +330,40 @@ fun KanaChartScreen(
                 Triple(1, R.string.chart_section_dakuon, dakuonHeaderIndex),
                 Triple(2, R.string.chart_section_yoon, yoonHeaderIndex)
             )
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
-                    .onSizeChanged { size ->
-                        stickyHeaderHeightPx = if (isSticky) size.height else 0
-                    }
-                    .padding(vertical = 2.dp),
-                contentPadding = PaddingValues(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                items(count = sections.size, key = { sections[it].first }) { itemIdx ->
-                    val (idx, labelRes, targetIndex) = sections[itemIdx]
-                    FilterChip(
-                        selected = activeSectionIndex == idx,
-                        onClick = {
-                            coroutineScope.launch {
-                                listState.animateScrollToItem(
-                                    index = targetIndex,
-                                    scrollOffset = if (isSticky) -stickyHeaderHeightPx else 0
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) {
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.background)
+                        .onSizeChanged { size ->
+                            stickyHeaderHeightPx = if (isSticky) size.height else 0
+                        },
+                    contentPadding = PaddingValues(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    items(count = sections.size, key = { sections[it].first }) { itemIdx ->
+                        val (idx, labelRes, targetIndex) = sections[itemIdx]
+                        FilterChip(
+                            selected = activeSectionIndex == idx,
+                            onClick = {
+                                coroutineScope.launch {
+                                    listState.animateScrollToItem(
+                                        index = targetIndex,
+                                        scrollOffset = if (isSticky) -stickyHeaderHeightPx else 0
+                                    )
+                                }
+                            },
+                            label = {
+                                Text(
+                                    text = stringResource(labelRes),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
-                        },
-                        label = {
-                            Text(
-                                text = stringResource(labelRes),
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }
@@ -497,45 +500,47 @@ fun KanaChartScreen(
                             }
 
                             item(key = "status_filter") {
-                                LazyRow(
-                                    contentPadding = PaddingValues(horizontal = 4.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    item {
-                                        FilterChip(
-                                            selected = uiState.statusFilter == ReviewFilterMode.ALL,
-                                            onClick = { onStatusFilterSelected(ReviewFilterMode.ALL) },
-                                            label = { Text(stringResource(R.string.chart_filter_all)) }
-                                        )
-                                    }
-                                    item {
-                                        FilterChip(
-                                            selected = uiState.statusFilter == ReviewFilterMode.BOOKMARKED,
-                                            onClick = { onStatusFilterSelected(ReviewFilterMode.BOOKMARKED) },
-                                            label = {
-                                                Text(
-                                                    stringResource(
-                                                        R.string.chart_filter_bookmarked_count,
-                                                        uiState.bookmarkedCount
+                                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) {
+                                    LazyRow(
+                                        contentPadding = PaddingValues(horizontal = 4.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        item {
+                                            FilterChip(
+                                                selected = uiState.statusFilter == ReviewFilterMode.ALL,
+                                                onClick = { onStatusFilterSelected(ReviewFilterMode.ALL) },
+                                                label = { Text(stringResource(R.string.chart_filter_all)) }
+                                            )
+                                        }
+                                        item {
+                                            FilterChip(
+                                                selected = uiState.statusFilter == ReviewFilterMode.BOOKMARKED,
+                                                onClick = { onStatusFilterSelected(ReviewFilterMode.BOOKMARKED) },
+                                                label = {
+                                                    Text(
+                                                        stringResource(
+                                                            R.string.chart_filter_bookmarked_count,
+                                                            uiState.bookmarkedCount
+                                                        )
                                                     )
-                                                )
-                                            }
-                                        )
-                                    }
-                                    item {
-                                        FilterChip(
-                                            selected = uiState.statusFilter == ReviewFilterMode.WEAK,
-                                            onClick = { onStatusFilterSelected(ReviewFilterMode.WEAK) },
-                                            label = {
-                                                Text(
-                                                    stringResource(
-                                                        R.string.chart_filter_weak_count,
-                                                        uiState.weakCount
+                                                }
+                                            )
+                                        }
+                                        item {
+                                            FilterChip(
+                                                selected = uiState.statusFilter == ReviewFilterMode.WEAK,
+                                                onClick = { onStatusFilterSelected(ReviewFilterMode.WEAK) },
+                                                label = {
+                                                    Text(
+                                                        stringResource(
+                                                            R.string.chart_filter_weak_count,
+                                                            uiState.weakCount
+                                                        )
                                                     )
-                                                )
-                                            }
-                                        )
+                                                }
+                                            )
+                                        }
                                     }
                                 }
                             }
