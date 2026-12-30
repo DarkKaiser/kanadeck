@@ -21,7 +21,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 sealed interface SettingsEvent {
-    data object DataCleared : SettingsEvent
+    data object StatsCleared : SettingsEvent
+    data object BookmarksCleared : SettingsEvent
     data object TtsUnavailable : SettingsEvent
 }
 
@@ -91,14 +92,14 @@ class SettingsViewModel @Inject constructor(
     fun clearStudyStats() {
         viewModelScope.launch {
             kanaRepository.clearStudyStats()
-            _events.send(SettingsEvent.DataCleared)
+            _events.send(SettingsEvent.StatsCleared)
         }
     }
 
     fun clearBookmarks() {
         viewModelScope.launch {
             kanaRepository.clearBookmarks()
-            _events.send(SettingsEvent.DataCleared)
+            _events.send(SettingsEvent.BookmarksCleared)
         }
     }
 }

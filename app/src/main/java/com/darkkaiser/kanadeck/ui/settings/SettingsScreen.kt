@@ -98,8 +98,11 @@ fun SettingsScreen(
         coroutineScope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             when (event) {
-                SettingsEvent.DataCleared -> {
-                    snackbarHostState.showSnackbar(context.getString(R.string.settings_cleared_snackbar))
+                SettingsEvent.StatsCleared -> {
+                    snackbarHostState.showSnackbar(context.getString(R.string.settings_cleared_stats_snackbar))
+                }
+                SettingsEvent.BookmarksCleared -> {
+                    snackbarHostState.showSnackbar(context.getString(R.string.settings_cleared_bookmarks_snackbar))
                 }
                 SettingsEvent.TtsUnavailable -> {
                     val result = snackbarHostState.showSnackbar(
