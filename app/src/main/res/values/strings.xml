@@ -33,11 +33,13 @@
     <string name="flashcard_title">KanaDeck</string>
     <string name="filter_button">Filter</string>
     <string name="filter_sheet_title">Study Scope</string>
+    <string name="filter_sheet_title_quiz">Quiz Scope</string>
+    <string name="filter_reset_defaults">Defaults</string>
     <string name="filter_section_script">Script</string>
     <string name="filter_section_review">Review Mode</string>
     <string name="filter_section_category">Sound Groups</string>
     <string name="filter_section_rows">Rows</string>
-    <string name="filter_review_hint">Review modes include all matching bookmarked or weak characters regardless of group/row filters.</string>
+    <string name="filter_review_hint">Review modes include all matching bookmarked or weak characters for the selected scripts, regardless of group or row filters.</string>
     <string name="card_tap_to_flip">Tap card to reveal answer · Swipe to move</string>
     <string name="card_tap_to_front">Tap card to flip back</string>
     <string name="action_previous">Previous</string>
@@ -70,9 +72,10 @@
     <string name="cd_toggle_weak">Toggle weak mark</string>
     <string name="filter_apply_count">Apply (%1$d)</string>
     <string name="filter_apply_count_questions">Apply (%1$d items)</string>
-    <string name="filter_empty_preview">No cards match the selected filter.</string>
+    <string name="filter_empty_preview">No characters match the selected filter.</string>
     <string name="filter_empty_no_script">Select at least one script (Hiragana or Katakana).</string>
-    <string name="filter_empty_no_category_or_row">Select at least one sound group and one row.</string>
+    <string name="filter_empty_no_category">Select at least one sound group.</string>
+    <string name="filter_empty_no_row">Select at least one row.</string>
 
     <!-- Quiz Screen -->
     <string name="quiz_title">Kana Quiz</string>

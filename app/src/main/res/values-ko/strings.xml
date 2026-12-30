@@ -33,11 +33,13 @@
     <string name="flashcard_title">일본어 글자 암기</string>
     <string name="filter_button">필터</string>
     <string name="filter_sheet_title">암기 범위 설정</string>
+    <string name="filter_sheet_title_quiz">출제 범위 설정</string>
+    <string name="filter_reset_defaults">기본값</string>
     <string name="filter_section_script">문자 종류</string>
     <string name="filter_section_review">복습 모드</string>
-    <string name="filter_section_category">음 분류</string>
+    <string name="filter_section_category">글자 분류</string>
     <string name="filter_section_rows">행별 선택</string>
-    <string name="filter_review_hint">즐겨찾기·취약 글자 복습 모드에서는 음 분류 및 행 필터와 무관하게 해당 글자를 모두 출제합니다.</string>
+    <string name="filter_review_hint">즐겨찾기·취약 글자 복습 시에는 글자 분류·행 설정과 관계없이 선택한 문자 종류의 해당 글자를 모두 포함합니다.</string>
     <string name="card_tap_to_flip">카드를 탭하면 정답 확인 · 좌우 스와이프로 이동</string>
     <string name="card_tap_to_front">카드를 탭하면 앞면으로 돌아갑니다</string>
     <string name="action_previous">이전</string>
@@ -70,9 +72,10 @@
     <string name="cd_toggle_weak">취약 글자 전환</string>
     <string name="filter_apply_count">적용 (%1$d장)</string>
     <string name="filter_apply_count_questions">적용 (%1$d문제)</string>
-    <string name="filter_empty_preview">선택된 조건에 해당하는 카드가 없습니다.</string>
+    <string name="filter_empty_preview">선택된 조건에 해당하는 글자가 없습니다.</string>
     <string name="filter_empty_no_script">히라가나 또는 가타카나를 1개 이상 선택해 주세요.</string>
-    <string name="filter_empty_no_category_or_row">음 분류와 행을 각각 1개 이상 선택해 주세요.</string>
+    <string name="filter_empty_no_category">글자 분류를 1개 이상 선택해 주세요.</string>
+    <string name="filter_empty_no_row">행을 1개 이상 선택해 주세요.</string>
 
     <!-- Quiz Screen -->
     <string name="quiz_title">일본어 글자 퀴즈</string>

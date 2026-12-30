@@ -94,7 +94,13 @@ fun FilterBottomSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.filter_sheet_title),
+                    text = stringResource(
+                        if (showReviewModeSection) {
+                            R.string.filter_sheet_title
+                        } else {
+                            R.string.filter_sheet_title_quiz
+                        }
+                    ),
                     style = MaterialTheme.typography.titleLarge
                 )
                 TextButton(
@@ -114,7 +120,7 @@ fun FilterBottomSheet(
                         }
                     }
                 ) {
-                    Text(text = stringResource(R.string.reset))
+                    Text(text = stringResource(R.string.filter_reset_defaults))
                 }
             }
 
@@ -268,9 +274,10 @@ fun FilterBottomSheet(
                             R.string.chart_empty_bookmarked
                         showReviewModeSection && draft.reviewFilterMode == ReviewFilterMode.WEAK && weakCount == 0 ->
                             R.string.chart_empty_weak
-                        (!draft.includeSeion && !draft.includeDakuonHandakuon && !draft.includeYoon) ||
-                            draft.selectedRows.isEmpty() ->
-                            R.string.filter_empty_no_category_or_row
+                        !draft.includeSeion && !draft.includeDakuonHandakuon && !draft.includeYoon ->
+                            R.string.filter_empty_no_category
+                        draft.selectedRows.isEmpty() ->
+                            R.string.filter_empty_no_row
                         else -> R.string.filter_empty_preview
                     }
                     Surface(
