@@ -541,7 +541,7 @@ private fun QuizSetupContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    listOf(10, 20, null).forEach { count ->
+                    listOf(10, 20, 30, 50, null).forEach { count ->
                         val isEnabled = count == null || uiState.selectedPoolQuestionCount >= count
                         FilterChip(
                             selected = effectiveSelectedCount == count,
