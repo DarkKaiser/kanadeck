@@ -142,7 +142,7 @@
     <string name="chart_bookmark_remove_short">즐겨찾기 해제</string>
     <string name="chart_detail_speak">발음 듣기</string>
     <string name="chart_script_both">모두</string>
-    <string name="chart_search_hint">발음·가나 검색 (예: 츠, tsu, あ)</string>
+    <string name="chart_search_hint">발음·글자 검색 (예: 츠, tsu, あ)</string>
     <string name="chart_search_empty">검색 결과가 없습니다.</string>
     <string name="cd_search">검색</string>
     <string name="cd_clear_search">검색어 지우기</string>
