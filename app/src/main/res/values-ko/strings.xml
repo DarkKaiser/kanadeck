@@ -84,6 +84,8 @@
     <string name="quiz_type_listening">듣기 → 글자</string>
     <string name="quiz_type_listening_desc">일본어 발음을 듣고 알맞은 글자를 고릅니다</string>
     <string name="quiz_source_section">출제 범위</string>
+    <string name="quiz_source_current_short">현재 필터</string>
+    <string name="quiz_source_question_count_format">%1$d문제</string>
     <string name="quiz_source_current">현재 필터 (%1$d자)</string>
     <string name="quiz_source_weak">취약 글자 (%1$d자)</string>
     <string name="quiz_source_bookmarked">즐겨찾기 (%1$d자)</string>

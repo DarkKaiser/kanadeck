@@ -33,12 +33,14 @@ import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -77,6 +79,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -480,51 +483,50 @@ private fun QuizSetupContent(
                     modifier = Modifier.padding(bottom = 4.dp)
                 )
             }
-            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    FilterChip(
-                        selected = uiState.selectedSource == QuizSource.CURRENT_FILTER,
-                        onClick = { onSelectSource(QuizSource.CURRENT_FILTER) },
-                        label = {
-                            Text(
-                                stringResource(
-                                    R.string.quiz_source_current_questions,
-                                    uiState.currentFilterCount,
-                                    uiState.currentFilterCount * multiplier
-                                )
-                            )
-                        }
-                    )
-                    FilterChip(
-                        selected = uiState.selectedSource == QuizSource.WEAK_ONLY,
-                        onClick = { onSelectSource(QuizSource.WEAK_ONLY) },
-                        label = {
-                            Text(
-                                stringResource(
-                                    R.string.quiz_source_weak_questions,
-                                    uiState.weakCount,
-                                    uiState.weakCount * multiplier
-                                )
-                            )
-                        }
-                    )
-                    FilterChip(
-                        selected = uiState.selectedSource == QuizSource.BOOKMARKED_ONLY,
-                        onClick = { onSelectSource(QuizSource.BOOKMARKED_ONLY) },
-                        label = {
-                            Text(
-                                stringResource(
-                                    R.string.quiz_source_bookmarked_questions,
-                                    uiState.bookmarkedCount,
-                                    uiState.bookmarkedCount * multiplier
-                                )
-                            )
-                        }
-                    )
-                }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                QuizSourceOptionTile(
+                    title = stringResource(R.string.quiz_source_current_short),
+                    subtitle = stringResource(
+                        R.string.quiz_source_question_count_format,
+                        uiState.currentFilterCount * multiplier
+                    ),
+                    icon = Icons.Rounded.Tune,
+                    iconTint = if (uiState.selectedSource == QuizSource.CURRENT_FILTER) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    selected = uiState.selectedSource == QuizSource.CURRENT_FILTER,
+                    onClick = { onSelectSource(QuizSource.CURRENT_FILTER) },
+                    modifier = Modifier.weight(1f)
+                )
+                QuizSourceOptionTile(
+                    title = stringResource(R.string.review_weak),
+                    subtitle = stringResource(
+                        R.string.quiz_source_question_count_format,
+                        uiState.weakCount * multiplier
+                    ),
+                    icon = Icons.Rounded.Flag,
+                    iconTint = MaterialTheme.colorScheme.secondary,
+                    selected = uiState.selectedSource == QuizSource.WEAK_ONLY,
+                    onClick = { onSelectSource(QuizSource.WEAK_ONLY) },
+                    modifier = Modifier.weight(1f)
+                )
+                QuizSourceOptionTile(
+                    title = stringResource(R.string.review_bookmarked),
+                    subtitle = stringResource(
+                        R.string.quiz_source_question_count_format,
+                        uiState.bookmarkedCount * multiplier
+                    ),
+                    icon = Icons.Rounded.Star,
+                    iconTint = BookmarkGold,
+                    selected = uiState.selectedSource == QuizSource.BOOKMARKED_ONLY,
+                    onClick = { onSelectSource(QuizSource.BOOKMARKED_ONLY) },
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
 
@@ -684,6 +686,72 @@ private fun QuizSetupContent(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun QuizSourceOptionTile(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    iconTint: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(15.dp)
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
