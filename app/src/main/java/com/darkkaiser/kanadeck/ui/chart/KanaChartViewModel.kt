@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 sealed interface KanaChartEvent {
     data object TtsUnavailable : KanaChartEvent
@@ -133,7 +134,7 @@ class KanaChartViewModel @Inject constructor(
         val totalAttempts = allItems.sumOf { it.progress.totalAttempts }
         val totalCorrect = allItems.sumOf { it.progress.correctCount }
         val studiedCount = allItems.count { it.progress.totalAttempts > 0 }
-        val overallAccuracyPercent = if (totalAttempts == 0) 0 else ((totalCorrect * 100f) / totalAttempts).toInt()
+        val overallAccuracyPercent = if (totalAttempts == 0) 0 else ((totalCorrect * 100f) / totalAttempts).roundToInt()
 
         ChartDataSnapshot(
             displayMode = prefs.chartDisplayMode,
