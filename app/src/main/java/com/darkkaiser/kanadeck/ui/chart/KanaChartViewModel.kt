@@ -54,6 +54,7 @@ data class KanaChartUiState(
     val weakCount: Int = 0,
     val totalCount: Int = 104,
     val studiedCount: Int = 0,
+    val totalCorrect: Int = 0,
     val totalAttempts: Int = 0,
     val overallAccuracyPercent: Int = 0,
     val filteredOrderedIds: List<Int> = emptyList()
@@ -70,6 +71,7 @@ private data class ChartDataSnapshot(
     val weakCount: Int,
     val totalCount: Int,
     val studiedCount: Int,
+    val totalCorrect: Int,
     val totalAttempts: Int,
     val overallAccuracyPercent: Int
 )
@@ -133,7 +135,7 @@ class KanaChartViewModel @Inject constructor(
         val weakCount = allItems.count { it.progress.needsReview }
         val totalAttempts = allItems.sumOf { it.progress.totalAttempts }
         val totalCorrect = allItems.sumOf { it.progress.correctCount }
-        val studiedCount = allItems.count { it.progress.totalAttempts > 0 }
+        val studiedCount = allItems.count { it.progress.totalAttempts > 0 && !it.progress.needsReview }
         val overallAccuracyPercent = if (totalAttempts == 0) 0 else ((totalCorrect * 100f) / totalAttempts).roundToInt()
 
         ChartDataSnapshot(
@@ -147,6 +149,7 @@ class KanaChartViewModel @Inject constructor(
             weakCount = weakCount,
             totalCount = allItems.size,
             studiedCount = studiedCount,
+            totalCorrect = totalCorrect,
             totalAttempts = totalAttempts,
             overallAccuracyPercent = overallAccuracyPercent
         )
@@ -193,6 +196,7 @@ class KanaChartViewModel @Inject constructor(
             weakCount = snapshot.weakCount,
             totalCount = snapshot.totalCount,
             studiedCount = snapshot.studiedCount,
+            totalCorrect = snapshot.totalCorrect,
             totalAttempts = snapshot.totalAttempts,
             overallAccuracyPercent = snapshot.overallAccuracyPercent,
             filteredOrderedIds = poolIds

@@ -578,7 +578,9 @@ fun KanaChartScreen(
                                         R.string.chart_progress_summary,
                                         uiState.studiedCount,
                                         uiState.totalCount,
-                                        uiState.overallAccuracyPercent
+                                        uiState.overallAccuracyPercent,
+                                        uiState.totalCorrect,
+                                        uiState.totalAttempts
                                     )
                                 } else {
                                     stringResource(
