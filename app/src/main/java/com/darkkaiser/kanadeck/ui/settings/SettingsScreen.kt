@@ -163,6 +163,13 @@ fun SettingsScreen(
                     onCheckedChange = viewModel::setAutoPlayTts
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                SwitchPreferenceRow(
+                    title = stringResource(R.string.settings_show_card_nav_buttons),
+                    description = stringResource(R.string.settings_show_card_nav_buttons_desc),
+                    checked = prefs.showCardNavButtons,
+                    onCheckedChange = viewModel::setShowCardNavButtons
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()

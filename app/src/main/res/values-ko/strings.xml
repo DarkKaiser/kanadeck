@@ -162,6 +162,8 @@
     <string name="settings_vibrate_desc">이전/다음 카드로 넘어갈 때 가벼운 진동 피드백을 줍니다</string>
     <string name="settings_auto_tts">카드 전환 시 발음 자동 재생</string>
     <string name="settings_auto_tts_desc">다음 카드로 넘어갈 때 일본어 발음을 자동으로 읽어줍니다</string>
+    <string name="settings_show_card_nav_buttons">이전/다음 버튼 표시</string>
+    <string name="settings_show_card_nav_buttons_desc">암기 화면 하단의 이전/다음 이동 버튼을 표시합니다</string>
     <string name="settings_tts_rate">발음 속도</string>
     <string name="settings_tts_rate_slow">느리게</string>
     <string name="settings_tts_rate_normal">보통</string>

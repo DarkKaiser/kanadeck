@@ -56,6 +56,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { preferencesRepository.setAutoPlayTts(enabled) }
     }
 
+    fun setShowCardNavButtons(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setShowCardNavButtons(enabled) }
+    }
+
     fun setFontStyle(style: KanaFontStyle) {
         viewModelScope.launch { preferencesRepository.setFontStyle(style) }
     }

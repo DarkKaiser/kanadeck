@@ -335,7 +335,9 @@ fun FlashcardScreen(
                                 )
                                 progressRow()
                             }
-                            bottomActionBar()
+                            if (uiState.showCardNavButtons) {
+                                bottomActionBar()
+                            }
                         }
                     }
                 } else {
@@ -373,8 +375,10 @@ fun FlashcardScreen(
                                     .weight(1f)
                             )
                         }
-                        Spacer(modifier = Modifier.height(18.dp))
-                        bottomActionBar()
+                        if (uiState.showCardNavButtons) {
+                            Spacer(modifier = Modifier.height(18.dp))
+                            bottomActionBar()
+                        }
                     }
                 }
             }

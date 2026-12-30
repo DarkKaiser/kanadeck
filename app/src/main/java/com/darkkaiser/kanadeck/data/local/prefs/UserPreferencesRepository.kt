@@ -43,6 +43,7 @@ class UserPreferencesRepository @Inject constructor(
         val ALWAYS_SHOW_READING = booleanPreferencesKey("always_show_reading")
         val VIBRATE_ON_CARD_CHANGE = booleanPreferencesKey("vibrate_on_card_change")
         val AUTO_PLAY_TTS = booleanPreferencesKey("auto_play_tts")
+        val SHOW_CARD_NAV_BUTTONS = booleanPreferencesKey("show_card_nav_buttons")
         val AUTO_PLAY_QUIZ_TTS = booleanPreferencesKey("auto_play_quiz_tts")
         val AUTO_ADVANCE_QUIZ_ON_CORRECT = booleanPreferencesKey("auto_advance_quiz_on_correct")
         val FONT_STYLE = stringPreferencesKey("font_style")
@@ -119,6 +120,7 @@ class UserPreferencesRepository @Inject constructor(
                 alwaysShowReading = prefs[Keys.ALWAYS_SHOW_READING] ?: false,
                 vibrateOnCardChange = prefs[Keys.VIBRATE_ON_CARD_CHANGE] ?: true,
                 autoPlayTts = prefs[Keys.AUTO_PLAY_TTS] ?: false,
+                showCardNavButtons = prefs[Keys.SHOW_CARD_NAV_BUTTONS] ?: true,
                 autoPlayQuizTts = prefs[Keys.AUTO_PLAY_QUIZ_TTS] ?: false,
                 autoAdvanceQuizOnCorrect = prefs[Keys.AUTO_ADVANCE_QUIZ_ON_CORRECT] ?: false,
                 fontStyle = fontStyle,
@@ -165,6 +167,10 @@ class UserPreferencesRepository @Inject constructor(
 
     suspend fun setAutoPlayTts(enabled: Boolean) {
         safeEdit { it[Keys.AUTO_PLAY_TTS] = enabled }
+    }
+
+    suspend fun setShowCardNavButtons(enabled: Boolean) {
+        safeEdit { it[Keys.SHOW_CARD_NAV_BUTTONS] = enabled }
     }
 
     suspend fun setAutoPlayQuizTts(enabled: Boolean) {
