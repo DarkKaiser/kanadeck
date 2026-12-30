@@ -354,9 +354,9 @@ fun FlashcardScreen(
                             onToggleReading = { viewModel.setAlwaysShowReading(!uiState.alwaysShowReading) },
                             onToggleAutoTts = { viewModel.setAutoPlayTts(!uiState.autoPlayTts) }
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         progressRow()
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         key(currentCard.key) {
                             FlipKanaCard(
                                 card = currentCard,
@@ -379,7 +379,7 @@ fun FlashcardScreen(
                             )
                         }
                         if (uiState.showCardNavButtons) {
-                            Spacer(modifier = Modifier.height(18.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
                             bottomActionBar()
                         }
                     }

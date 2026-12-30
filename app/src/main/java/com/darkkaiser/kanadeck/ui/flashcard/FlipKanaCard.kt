@@ -250,6 +250,7 @@ fun FlipKanaCard(
             )
     ) {
         val isCompactHeight = maxHeight < 280.dp
+        val isTightHeight = !isCompactHeight && maxHeight < 470.dp
 
         Card(
             modifier = Modifier.fillMaxSize(),
@@ -289,6 +290,7 @@ fun FlipKanaCard(
                         progress = progress,
                         fontStyle = fontStyle,
                         isCompactHeight = isCompactHeight,
+                        isTightHeight = isTightHeight,
                         onSpeak = onSpeak,
                         onToggleBookmark = onToggleBookmark,
                         onToggleWeak = onToggleWeak
@@ -373,6 +375,7 @@ private fun CardTopBar(
     isWeak: Boolean,
     isBookmarked: Boolean = false,
     isCompact: Boolean = false,
+    isTight: Boolean = false,
     onSpeak: (() -> Unit)? = null,
     onToggleBookmark: (() -> Unit)? = null,
     onToggleWeak: (() -> Unit)? = null
@@ -383,8 +386,16 @@ private fun CardTopBar(
             .padding(
                 start = if (isCompact) 14.dp else 20.dp,
                 end = if (isCompact) 6.dp else 20.dp,
-                top = if (isCompact) 4.dp else 14.dp,
-                bottom = if (isCompact) 0.dp else 14.dp
+                top = when {
+                    isCompact -> 4.dp
+                    isTight -> 10.dp
+                    else -> 14.dp
+                },
+                bottom = when {
+                    isCompact -> 0.dp
+                    isTight -> 4.dp
+                    else -> 14.dp
+                }
             ),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -668,6 +679,7 @@ private fun CardBackContent(
     progress: KanaProgress,
     fontStyle: KanaFontStyle,
     isCompactHeight: Boolean,
+    isTightHeight: Boolean = false,
     onSpeak: () -> Unit,
     onToggleBookmark: () -> Unit,
     onToggleWeak: () -> Unit
@@ -686,6 +698,7 @@ private fun CardBackContent(
             isWeak = progress.needsReview,
             isBookmarked = progress.isBookmarked,
             isCompact = isCompactHeight,
+            isTight = isTightHeight,
             onSpeak = onSpeak,
             onToggleBookmark = onToggleBookmark,
             onToggleWeak = onToggleWeak
@@ -698,7 +711,7 @@ private fun CardBackContent(
                 .verticalScroll(rememberScrollState())
                 .padding(
                     horizontal = if (isCompactHeight) 16.dp else 28.dp,
-                    vertical = if (isCompactHeight) 4.dp else 8.dp
+                    vertical = if (isCompactHeight || isTightHeight) 4.dp else 8.dp
                 ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
@@ -713,13 +726,15 @@ private fun CardBackContent(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(if (isCompactHeight) 2.dp else 4.dp))
+                    Spacer(modifier = Modifier.height(if (isCompactHeight || isTightHeight) 2.dp else 4.dp))
                     Text(
                         text = character.hiragana,
                         fontFamily = kanaFont,
                         fontSize = when {
                             isCompactHeight && character.hiragana.length > 1 -> 34.sp
                             isCompactHeight -> 42.sp
+                            isTightHeight && character.hiragana.length > 1 -> 42.sp
+                            isTightHeight -> 52.sp
                             character.hiragana.length > 1 -> 50.sp
                             else -> 64.sp
                         },
@@ -739,13 +754,15 @@ private fun CardBackContent(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(if (isCompactHeight) 2.dp else 4.dp))
+                    Spacer(modifier = Modifier.height(if (isCompactHeight || isTightHeight) 2.dp else 4.dp))
                     Text(
                         text = character.katakana,
                         fontFamily = kanaFont,
                         fontSize = when {
                             isCompactHeight && character.katakana.length > 1 -> 34.sp
                             isCompactHeight -> 42.sp
+                            isTightHeight && character.katakana.length > 1 -> 42.sp
+                            isTightHeight -> 52.sp
                             character.katakana.length > 1 -> 50.sp
                             else -> 64.sp
                         },
@@ -758,12 +775,28 @@ private fun CardBackContent(
                 }
             }
 
-            Spacer(modifier = Modifier.height(if (isCompactHeight) 8.dp else 20.dp))
+            Spacer(
+                modifier = Modifier.height(
+                    when {
+                        isCompactHeight -> 8.dp
+                        isTightHeight -> 10.dp
+                        else -> 20.dp
+                    }
+                )
+            )
             HorizontalDivider(
                 modifier = Modifier.width(if (isCompactHeight) 96.dp else 120.dp),
                 color = MaterialTheme.colorScheme.outlineVariant
             )
-            Spacer(modifier = Modifier.height(if (isCompactHeight) 8.dp else 20.dp))
+            Spacer(
+                modifier = Modifier.height(
+                    when {
+                        isCompactHeight -> 8.dp
+                        isTightHeight -> 10.dp
+                        else -> 20.dp
+                    }
+                )
+            )
 
             if (isKorean) {
                 if (isCompactHeight) {
@@ -785,13 +818,20 @@ private fun CardBackContent(
                 } else {
                     Text(
                         text = character.koreanReading,
-                        style = MaterialTheme.typography.displayLarge.copy(fontSize = 40.sp),
+                        style = MaterialTheme.typography.displayLarge.copy(
+                            fontSize = if (isTightHeight) 34.sp else 40.sp,
+                            lineHeight = if (isTightHeight) 40.sp else 48.sp
+                        ),
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(if (isTightHeight) 2.dp else 4.dp))
                     Text(
                         text = "[ ${character.romaji} ]",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = if (isTightHeight) {
+                            MaterialTheme.typography.titleMedium
+                        } else {
+                            MaterialTheme.typography.titleLarge
+                        },
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -801,14 +841,17 @@ private fun CardBackContent(
                     style = if (isCompactHeight) {
                         MaterialTheme.typography.headlineMedium
                     } else {
-                        MaterialTheme.typography.displayLarge.copy(fontSize = 42.sp)
+                        MaterialTheme.typography.displayLarge.copy(
+                            fontSize = if (isTightHeight) 36.sp else 42.sp,
+                            lineHeight = if (isTightHeight) 42.sp else 50.sp
+                        )
                     },
                     color = MaterialTheme.colorScheme.primary
                 )
             }
 
             if (hint != null) {
-                Spacer(modifier = Modifier.height(if (isCompactHeight) 6.dp else 10.dp))
+                Spacer(modifier = Modifier.height(if (isCompactHeight || isTightHeight) 6.dp else 10.dp))
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     shape = RoundedCornerShape(10.dp)
@@ -819,13 +862,21 @@ private fun CardBackContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(
                             horizontal = 12.dp,
-                            vertical = if (isCompactHeight) 4.dp else 6.dp
+                            vertical = if (isCompactHeight || isTightHeight) 4.dp else 6.dp
                         )
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(if (isCompactHeight) 6.dp else 16.dp))
+            Spacer(
+                modifier = Modifier.height(
+                    when {
+                        isCompactHeight -> 6.dp
+                        isTightHeight -> 8.dp
+                        else -> 16.dp
+                    }
+                )
+            )
             Text(
                 text = "${character.category.localizedName()} · ${character.row.localizedChipLabel()}",
                 style = MaterialTheme.typography.labelMedium,
@@ -846,7 +897,7 @@ private fun CardBackContent(
                 text = stringResource(R.string.card_tap_to_front),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                modifier = Modifier.padding(bottom = 14.dp)
+                modifier = Modifier.padding(bottom = if (isTightHeight) 10.dp else 14.dp)
             )
         }
     }
