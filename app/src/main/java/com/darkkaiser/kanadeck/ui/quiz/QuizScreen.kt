@@ -470,6 +470,12 @@ private fun QuizSetupContent(
                     style = MaterialTheme.typography.titleMedium
                 )
                 TextButton(onClick = onOpenFilter) {
+                    Icon(
+                        imageVector = Icons.Rounded.Tune,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(text = stringResource(R.string.quiz_change_filter))
                 }
             }
@@ -478,7 +484,11 @@ private fun QuizSetupContent(
                     text = filterSummary,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 4.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onOpenFilter)
+                        .padding(horizontal = 2.dp, vertical = 4.dp)
                 )
             }
             Row(
@@ -852,8 +862,13 @@ private fun buildFilterSummaryText(
     includeCategoryAndRows: Boolean
 ): String {
     val parts = buildList {
-        if (filter.includeHiragana) add(stringResource(R.string.hiragana))
-        if (filter.includeKatakana) add(stringResource(R.string.katakana))
+        if (filter.includeHiragana && filter.includeKatakana) {
+            add("${stringResource(R.string.hiragana)}·${stringResource(R.string.katakana)}")
+        } else if (filter.includeHiragana) {
+            add(stringResource(R.string.hiragana))
+        } else if (filter.includeKatakana) {
+            add(stringResource(R.string.katakana))
+        }
         if (includeCategoryAndRows) {
             if (filter.includeSeion) add(stringResource(R.string.category_seion))
             if (filter.includeDakuonHandakuon) add(stringResource(R.string.category_dakuon))

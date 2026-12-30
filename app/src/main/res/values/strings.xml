@@ -31,7 +31,7 @@
 
     <!-- Flashcard Screen -->
     <string name="flashcard_title">KanaDeck</string>
-    <string name="filter_button">Filter</string>
+    <string name="filter_button">Scope</string>
     <string name="filter_sheet_title">Study Scope</string>
     <string name="filter_sheet_title_quiz">Quiz Scope</string>
     <string name="filter_reset_defaults">Defaults</string>
@@ -87,7 +87,7 @@
     <string name="quiz_type_listening">Listening → Kana</string>
     <string name="quiz_type_listening_desc">Listen to Japanese pronunciation and choose the character</string>
     <string name="quiz_source_section">Question Pool</string>
-    <string name="quiz_source_current_short">Filter</string>
+    <string name="quiz_source_current_short">Scope</string>
     <string name="quiz_source_question_count_format">%1$d items</string>
     <string name="quiz_source_current">Current Filter (%1$d)</string>
     <string name="quiz_source_weak">Weak (%1$d)</string>
