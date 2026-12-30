@@ -123,7 +123,7 @@
     <string name="quiz_result_perfect">완벽합니다! 모든 문제를 맞혔어요.</string>
     <string name="quiz_result_missed_title">틀린 글자 (%1$d자)</string>
     <string name="quiz_retry_missed">틀린 글자만 다시 풀기 (%1$d자)</string>
-    <string name="quiz_review_missed_flashcards">취약 카드 복습</string>
+    <string name="quiz_review_missed_flashcards">취약 글자 암기</string>
     <string name="quiz_new_quiz">새 퀴즈</string>
     <string name="quiz_exit_confirm_title">퀴즈를 종료할까요?</string>
     <string name="quiz_exit_confirm_body">진행 중인 퀴즈는 종료되며, 이미 푼 문제의 정오답 기록은 유지됩니다.</string>
