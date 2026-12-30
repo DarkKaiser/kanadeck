@@ -123,7 +123,7 @@
     <string name="quiz_result_perfect">Perfect score! Great job.</string>
     <string name="quiz_result_missed_title">Missed Questions (%1$d)</string>
     <string name="quiz_retry_missed">Retry Missed (%1$d)</string>
-    <string name="quiz_review_missed_flashcards">Study Weak</string>
+    <string name="quiz_review_missed_flashcards">Study Weak (%1$d)</string>
     <string name="quiz_new_quiz">New Quiz</string>
     <string name="quiz_exit_confirm_title">Exit Quiz?</string>
     <string name="quiz_exit_confirm_body">Current quiz progress will be discarded, while already answered items remain saved.</string>

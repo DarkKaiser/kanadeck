@@ -1527,9 +1527,10 @@ private fun QuizResultContent(
                     ) {
                         FilledTonalButton(
                             onClick = onReviewMissedInFlashcards,
+                            enabled = uiState.weakCount > 0,
                             contentPadding = PaddingValues(horizontal = 12.dp),
                             modifier = Modifier
-                                .weight(1f)
+                                .weight(1.35f)
                                 .height(48.dp),
                             shape = RoundedCornerShape(16.dp)
                         ) {
@@ -1540,7 +1541,7 @@ private fun QuizResultContent(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = stringResource(R.string.quiz_review_missed_flashcards),
+                                text = stringResource(R.string.quiz_review_missed_flashcards, uiState.weakCount),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1549,7 +1550,7 @@ private fun QuizResultContent(
                             onClick = onNewQuiz,
                             contentPadding = PaddingValues(horizontal = 12.dp),
                             modifier = Modifier
-                                .weight(1f)
+                                .weight(0.85f)
                                 .height(48.dp),
                             shape = RoundedCornerShape(16.dp)
                         ) {
