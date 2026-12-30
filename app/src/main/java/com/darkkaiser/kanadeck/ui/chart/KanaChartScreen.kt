@@ -1012,25 +1012,33 @@ private fun KanaCellCard(
                 .padding(top = 12.dp, bottom = 6.dp, start = 2.dp, end = 2.dp)
         ) {
 
-            if (cellItem.progress.needsReview) {
-                Box(
+            if (cellItem.progress.needsReview || cellItem.progress.isBookmarked) {
+                Row(
                     modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(start = 2.dp)
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.secondary)
-                )
-            }
-            if (cellItem.progress.isBookmarked) {
-                Icon(
-                    imageVector = Icons.Rounded.Star,
-                    contentDescription = null,
-                    tint = BookmarkGold,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .size(13.dp)
-                )
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(13.dp)
+                        .padding(horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (cellItem.progress.needsReview) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.secondary)
+                        )
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                    if (cellItem.progress.isBookmarked) {
+                        Icon(
+                            imageVector = Icons.Rounded.Star,
+                            contentDescription = null,
+                            tint = BookmarkGold,
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
+                }
             }
             Column(
                 modifier = Modifier
