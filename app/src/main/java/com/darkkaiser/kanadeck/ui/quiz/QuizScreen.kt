@@ -25,11 +25,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.rounded.Abc
+import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -1020,6 +1022,15 @@ private fun QuizInProgressContent(
                     .height(54.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
+                Icon(
+                    imageVector = if (isLastQuestion) {
+                        Icons.Rounded.Assessment
+                    } else {
+                        Icons.AutoMirrored.Rounded.ArrowForward
+                    },
+                    contentDescription = null
+                )
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = stringResource(
                         if (isLastQuestion) R.string.quiz_finish else R.string.quiz_next_question
