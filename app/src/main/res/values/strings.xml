@@ -71,6 +71,8 @@
     <string name="filter_apply_count">Apply (%1$d)</string>
     <string name="filter_apply_count_questions">Apply (%1$d items)</string>
     <string name="filter_empty_preview">No cards match the selected filter.</string>
+    <string name="filter_empty_no_script">Select at least one script (Hiragana or Katakana).</string>
+    <string name="filter_empty_no_category_or_row">Select at least one sound group and one row.</string>
 
     <!-- Quiz Screen -->
     <string name="quiz_title">Kana Quiz</string>
