@@ -154,7 +154,7 @@
     <string name="chart_section_yoon">요음</string>
 
     <!-- Settings Screen -->
-    <string name="settings_title">환경설정</string>
+    <string name="settings_title">설정</string>
     <string name="settings_section_study">학습 설정</string>
     <string name="settings_always_show_reading">암기 시 글자 발음 보이기</string>
     <string name="settings_always_show_reading_desc">플래시카드 앞면 글자 아래에 발음을 항상 표시합니다</string>
