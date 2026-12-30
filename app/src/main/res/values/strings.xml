@@ -190,6 +190,7 @@
     <string name="settings_cleared_snackbar">Learning data has been reset.</string>
     <string name="settings_section_info">App Info</string>
     <string name="settings_version_title">Version</string>
+    <string name="settings_version_format">%1$s v%2$s (Build %3$d)</string>
     <string name="settings_contact_title">Contact Developer</string>
     <string name="settings_contact_summary">DarkKaiser · darkkaiser@gmail.com</string>
     <string name="settings_contact_copied_snackbar">No email app found. Address copied to clipboard.</string>

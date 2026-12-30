@@ -156,11 +156,11 @@
     <!-- Settings Screen -->
     <string name="settings_title">설정</string>
     <string name="settings_section_study">학습 설정</string>
-    <string name="settings_always_show_reading">암기 시 글자 발음 보이기</string>
+    <string name="settings_always_show_reading">암기 시 글자 발음 표시</string>
     <string name="settings_always_show_reading_desc">플래시카드 앞면 글자 아래에 발음을 항상 표시합니다</string>
-    <string name="settings_vibrate">글자 전환 시 진동 발생</string>
+    <string name="settings_vibrate">카드 전환 시 진동 발생</string>
     <string name="settings_vibrate_desc">이전/다음 카드로 넘어갈 때 가벼운 진동 피드백을 줍니다</string>
-    <string name="settings_auto_tts">글자 전환 시 발음 자동 재생</string>
+    <string name="settings_auto_tts">카드 전환 시 발음 자동 재생</string>
     <string name="settings_auto_tts_desc">다음 카드로 넘어갈 때 일본어 발음을 자동으로 읽어줍니다</string>
     <string name="settings_tts_rate">발음 속도</string>
     <string name="settings_tts_rate_slow">느리게</string>
@@ -190,6 +190,7 @@
     <string name="settings_cleared_snackbar">학습 데이터가 초기화되었습니다.</string>
     <string name="settings_section_info">프로그램 정보</string>
     <string name="settings_version_title">버전 정보</string>
+    <string name="settings_version_format">%1$s v%2$s (빌드 %3$d)</string>
     <string name="settings_contact_title">개발자에게 메일 보내기</string>
     <string name="settings_contact_summary">DarkKaiser · darkkaiser@gmail.com</string>
     <string name="settings_contact_copied_snackbar">이메일 앱이 없어 주소를 복사했습니다.</string>

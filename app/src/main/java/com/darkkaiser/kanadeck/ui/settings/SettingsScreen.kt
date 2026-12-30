@@ -371,7 +371,12 @@ fun SettingsScreen(
             SettingsSection(title = stringResource(R.string.settings_section_info)) {
                 ActionPreferenceRow(
                     title = stringResource(R.string.settings_version_title),
-                    description = "${stringResource(R.string.app_name)} v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                    description = stringResource(
+                        R.string.settings_version_format,
+                        stringResource(R.string.app_name),
+                        BuildConfig.VERSION_NAME,
+                        BuildConfig.VERSION_CODE
+                    ),
                     isDestructive = false,
                     onClick = null
                 )
