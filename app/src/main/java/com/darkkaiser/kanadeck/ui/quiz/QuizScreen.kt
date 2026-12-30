@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Style
@@ -392,7 +393,7 @@ private fun QuizSetupContent(
             QuizModeOptionCard(
                 title = stringResource(R.string.quiz_type_kana_to_reading),
                 description = stringResource(R.string.quiz_type_kana_to_reading_desc),
-                icon = Icons.Rounded.Translate,
+                icon = Icons.Rounded.RecordVoiceOver,
                 selected = uiState.selectedQuizType == QuizType.KANA_TO_READING,
                 onClick = { onSelectType(QuizType.KANA_TO_READING) }
             )
