@@ -1009,16 +1009,15 @@ private fun KanaCellCard(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 12.dp, bottom = 6.dp, start = 2.dp, end = 2.dp)
+                .padding(top = 6.dp, bottom = 6.dp, start = 2.dp, end = 2.dp)
         ) {
-
             if (cellItem.progress.needsReview || cellItem.progress.isBookmarked) {
                 Row(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .height(13.dp)
-                        .padding(horizontal = 2.dp),
+                        .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (cellItem.progress.needsReview) {
@@ -1043,7 +1042,7 @@ private fun KanaCellCard(
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(top = if (cellItem.progress.needsReview || cellItem.progress.isBookmarked) 4.dp else 0.dp),
+                    .padding(top = if (cellItem.progress.needsReview || cellItem.progress.isBookmarked) 6.dp else 0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (displayMode == ChartDisplayMode.BOTH) {
