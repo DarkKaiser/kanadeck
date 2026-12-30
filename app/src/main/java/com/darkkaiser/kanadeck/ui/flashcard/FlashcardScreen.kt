@@ -77,6 +77,7 @@ import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.data.model.StudyFilter
 import com.darkkaiser.kanadeck.ui.common.ObserveAsEvents
 import com.darkkaiser.kanadeck.ui.common.openTtsSettings
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -113,11 +114,20 @@ fun FlashcardScreen(
                     snackbarHostState.showSnackbar(context.getString(R.string.round_completed_snackbar))
                 }
                 FlashcardEvent.DeckShuffled -> {
+                    val message = context.getString(R.string.action_shuffled_snackbar)
+                    val dismissJob = coroutineScope.launch {
+                        delay(3_000L)
+                        val current = snackbarHostState.currentSnackbarData
+                        if (current?.visuals?.message == message) {
+                            current.dismiss()
+                        }
+                    }
                     val result = snackbarHostState.showSnackbar(
-                        message = context.getString(R.string.action_shuffled_snackbar),
+                        message = message,
                         actionLabel = context.getString(R.string.action_undo),
                         duration = SnackbarDuration.Short
                     )
+                    dismissJob.cancel()
                     if (result == SnackbarResult.ActionPerformed) {
                         viewModel.undoShuffle()
                     }
