@@ -96,6 +96,7 @@
     <string name="quiz_source_weak_questions">Weak (%1$d chars · %2$d)</string>
     <string name="quiz_source_bookmarked_questions">Bookmarked (%1$d chars · %2$d)</string>
     <string name="quiz_change_filter">Edit Scope</string>
+    <string name="quiz_weak_auto_hint">Missed characters are automatically added to Weak.</string>
     <string name="quiz_count_section">Questions</string>
     <string name="quiz_count_all">All</string>
     <string name="quiz_count_all_format">All (%1$d)</string>
@@ -123,6 +124,7 @@
     <string name="quiz_result_score">%1$d / %2$d Correct</string>
     <string name="quiz_result_perfect">Perfect score! Great job.</string>
     <string name="quiz_result_missed_title">Missed Questions (%1$d)</string>
+    <string name="quiz_result_missed_weak_hint">Missed characters are added to Weak automatically. Tap the flag to unmark.</string>
     <string name="quiz_retry_missed">Retry Missed (%1$d)</string>
     <string name="quiz_review_missed_flashcards">Study Weak (%1$d)</string>
     <string name="quiz_new_quiz">New Quiz</string>

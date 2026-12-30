@@ -538,6 +538,12 @@ private fun QuizSetupContent(
                     modifier = Modifier.weight(1f)
                 )
             }
+            Text(
+                text = stringResource(R.string.quiz_weak_auto_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp)
+            )
         }
 
         // 3. Question Count
@@ -1446,10 +1452,17 @@ private fun QuizResultContent(
             }
 
             if (uiState.missedTargets.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.quiz_result_missed_title, uiState.missedTargets.size),
-                    style = MaterialTheme.typography.titleMedium
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = stringResource(R.string.quiz_result_missed_title, uiState.missedTargets.size),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = stringResource(R.string.quiz_result_missed_weak_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     uiState.missedTargets.forEach { target ->
                         val character = target.character
