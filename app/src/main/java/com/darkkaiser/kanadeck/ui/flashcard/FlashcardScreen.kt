@@ -23,8 +23,10 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
@@ -48,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -472,9 +475,21 @@ private fun FilterSummaryRow(
                         } else {
                             MaterialTheme.colorScheme.onPrimaryContainer
                         }
+                        val leadingIcon = if (filter.reviewFilterMode == ReviewFilterMode.WEAK) {
+                            Icons.Rounded.Flag
+                        } else {
+                            Icons.Rounded.Star
+                        }
                         InputChip(
                             selected = true,
                             onClick = onClearReviewMode,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = leadingIcon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
                             label = {
                                 Text(
                                     text = activeReviewLabel,
@@ -490,10 +505,18 @@ private fun FilterSummaryRow(
                             },
                             colors = InputChipDefaults.inputChipColors(
                                 selectedContainerColor = containerColor,
+                                selectedLeadingIconColor = labelColor,
                                 selectedLabelColor = labelColor,
                                 selectedTrailingIconColor = labelColor
                             ),
                             border = null
+                        )
+                    }
+                    item(key = "active_review_divider") {
+                        VerticalDivider(
+                            modifier = Modifier.height(20.dp),
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
                         )
                     }
                 }
