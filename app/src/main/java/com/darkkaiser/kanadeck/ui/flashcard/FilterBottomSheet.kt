@@ -16,6 +16,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -23,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
@@ -111,45 +113,53 @@ fun FilterBottomSheet(
             }
 
             // 1. Script selection
-            SectionLabel(stringResource(R.string.filter_section_script))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = draft.includeHiragana,
-                    onClick = { draft = draft.copy(includeHiragana = !draft.includeHiragana) },
-                    label = { Text(stringResource(R.string.hiragana_native)) }
-                )
-                FilterChip(
-                    selected = draft.includeKatakana,
-                    onClick = { draft = draft.copy(includeKatakana = !draft.includeKatakana) },
-                    label = { Text(stringResource(R.string.katakana_native)) }
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SectionLabel(stringResource(R.string.filter_section_script))
+                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        FilterChip(
+                            selected = draft.includeHiragana,
+                            onClick = { draft = draft.copy(includeHiragana = !draft.includeHiragana) },
+                            label = { Text(stringResource(R.string.hiragana_native)) }
+                        )
+                        FilterChip(
+                            selected = draft.includeKatakana,
+                            onClick = { draft = draft.copy(includeKatakana = !draft.includeKatakana) },
+                            label = { Text(stringResource(R.string.katakana_native)) }
+                        )
+                    }
+                }
             }
 
             // 2. Review mode (shown in Flashcard study only; Quiz has its own Question Pool chips)
             if (showReviewModeSection) {
-                SectionLabel(stringResource(R.string.filter_section_review))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChip(
-                        selected = draft.reviewFilterMode == ReviewFilterMode.ALL,
-                        onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.ALL) },
-                        label = { Text(stringResource(R.string.review_all)) }
-                    )
-                    FilterChip(
-                        selected = draft.reviewFilterMode == ReviewFilterMode.BOOKMARKED,
-                        onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.BOOKMARKED) },
-                        label = { Text("${stringResource(R.string.review_bookmarked)} ($bookmarkedCount)") }
-                    )
-                    FilterChip(
-                        selected = draft.reviewFilterMode == ReviewFilterMode.WEAK,
-                        onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.WEAK) },
-                        label = { Text("${stringResource(R.string.review_weak)} ($weakCount)") }
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SectionLabel(stringResource(R.string.filter_section_review))
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            FilterChip(
+                                selected = draft.reviewFilterMode == ReviewFilterMode.ALL,
+                                onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.ALL) },
+                                label = { Text(stringResource(R.string.review_all)) }
+                            )
+                            FilterChip(
+                                selected = draft.reviewFilterMode == ReviewFilterMode.BOOKMARKED,
+                                onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.BOOKMARKED) },
+                                label = { Text("${stringResource(R.string.review_bookmarked)} ($bookmarkedCount)") }
+                            )
+                            FilterChip(
+                                selected = draft.reviewFilterMode == ReviewFilterMode.WEAK,
+                                onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.WEAK) },
+                                label = { Text("${stringResource(R.string.review_weak)} ($weakCount)") }
+                            )
+                        }
+                    }
                 }
             }
 
@@ -166,63 +176,71 @@ fun FilterBottomSheet(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 // 3. Categories
-                SectionLabel(stringResource(R.string.filter_section_category))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChip(
-                        selected = draft.includeSeion,
-                        onClick = { draft = draft.copy(includeSeion = !draft.includeSeion) },
-                        label = { Text(stringResource(R.string.category_seion)) }
-                    )
-                    FilterChip(
-                        selected = draft.includeDakuonHandakuon,
-                        onClick = { draft = draft.copy(includeDakuonHandakuon = !draft.includeDakuonHandakuon) },
-                        label = { Text(stringResource(R.string.category_dakuon)) }
-                    )
-                    FilterChip(
-                        selected = draft.includeYoon,
-                        onClick = { draft = draft.copy(includeYoon = !draft.includeYoon) },
-                        label = { Text(stringResource(R.string.category_yoon)) }
-                    )
-                }
-
-                // 4. Rows
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    SectionLabel(stringResource(R.string.filter_section_rows))
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TextButton(onClick = { draft = draft.copy(selectedRows = KanaRow.entries.toSet()) }) {
-                            Text(stringResource(R.string.select_all))
-                        }
-                        TextButton(onClick = { draft = draft.copy(selectedRows = emptySet()) }) {
-                            Text(stringResource(R.string.clear_all))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SectionLabel(stringResource(R.string.filter_section_category))
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            FilterChip(
+                                selected = draft.includeSeion,
+                                onClick = { draft = draft.copy(includeSeion = !draft.includeSeion) },
+                                label = { Text(stringResource(R.string.category_seion)) }
+                            )
+                            FilterChip(
+                                selected = draft.includeDakuonHandakuon,
+                                onClick = { draft = draft.copy(includeDakuonHandakuon = !draft.includeDakuonHandakuon) },
+                                label = { Text(stringResource(R.string.category_dakuon)) }
+                            )
+                            FilterChip(
+                                selected = draft.includeYoon,
+                                onClick = { draft = draft.copy(includeYoon = !draft.includeYoon) },
+                                label = { Text(stringResource(R.string.category_yoon)) }
+                            )
                         }
                     }
                 }
 
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    KanaRow.entries.forEach { row ->
-                        val isSelected = row in draft.selectedRows
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                val updated = if (isSelected) {
-                                    draft.selectedRows - row
-                                } else {
-                                    draft.selectedRows + row
-                                }
-                                draft = draft.copy(selectedRows = updated)
-                            },
-                            label = { Text(row.localizedChipLabel()) }
-                        )
+                // 4. Rows
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SectionLabel(stringResource(R.string.filter_section_rows))
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TextButton(onClick = { draft = draft.copy(selectedRows = KanaRow.entries.toSet()) }) {
+                                Text(stringResource(R.string.select_all))
+                            }
+                            TextButton(onClick = { draft = draft.copy(selectedRows = emptySet()) }) {
+                                Text(stringResource(R.string.clear_all))
+                            }
+                        }
+                    }
+
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            KanaRow.entries.forEach { row ->
+                                val isSelected = row in draft.selectedRows
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = {
+                                        val updated = if (isSelected) {
+                                            draft.selectedRows - row
+                                        } else {
+                                            draft.selectedRows + row
+                                        }
+                                        draft = draft.copy(selectedRows = updated)
+                                    },
+                                    label = { Text(row.localizedChipLabel()) }
+                                )
+                            }
+                        }
                     }
                 }
             }
