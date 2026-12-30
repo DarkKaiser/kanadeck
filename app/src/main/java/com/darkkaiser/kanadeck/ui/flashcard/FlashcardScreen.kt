@@ -30,9 +30,9 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
@@ -140,6 +140,15 @@ fun FlashcardScreen(
                     )
                 },
                 actions = {
+                    IconButton(
+                        onClick = viewModel::shuffleDeck,
+                        enabled = uiState.deck.size > 1
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Shuffle,
+                            contentDescription = stringResource(R.string.action_shuffle)
+                        )
+                    }
                     FilledTonalButton(
                         onClick = { showFilterSheet = true },
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
@@ -245,16 +254,6 @@ fun FlashcardScreen(
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        FilledTonalIconButton(
-                            onClick = viewModel::shuffleDeck,
-                            modifier = Modifier.size(54.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Shuffle,
-                                contentDescription = stringResource(R.string.action_shuffle)
                             )
                         }
 
