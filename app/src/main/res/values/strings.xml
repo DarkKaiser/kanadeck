@@ -95,7 +95,7 @@
     <string name="quiz_source_current_questions">Current Filter (%1$d chars · %2$d)</string>
     <string name="quiz_source_weak_questions">Weak (%1$d chars · %2$d)</string>
     <string name="quiz_source_bookmarked_questions">Bookmarked (%1$d chars · %2$d)</string>
-    <string name="quiz_change_filter">Change Filter</string>
+    <string name="quiz_change_filter">Edit Scope</string>
     <string name="quiz_count_section">Questions</string>
     <string name="quiz_count_all">All</string>
     <string name="quiz_count_all_format">All (%1$d)</string>
@@ -108,7 +108,8 @@
     <string name="quiz_select_answer_hint">Select an answer above</string>
     <string name="quiz_start_button">Start Quiz</string>
     <string name="quiz_start_button_count">Start Quiz (%1$d)</string>
-    <string name="quiz_empty_pool">No characters available in the selected pool.</string>
+    <string name="quiz_empty_pool_weak">No weak characters yet. Missed quiz answers are automatically added here.</string>
+    <string name="quiz_empty_pool_bookmarked">No bookmarked characters yet. Add them from flashcards or the kana chart.</string>
     <string name="quiz_listening_tts_initializing">Initializing Japanese speech engine…</string>
     <string name="quiz_listening_tts_warning">Japanese TTS is not available on this device. Install Japanese speech data in system settings to use Listening mode.</string>
     <string name="quiz_open_tts_settings">Open TTS settings</string>
@@ -118,14 +119,15 @@
     <string name="quiz_correct">Correct!</string>
     <string name="quiz_wrong">Incorrect · Answer: %1$s</string>
     <string name="quiz_result_title">Quiz Complete</string>
-    <string name="quiz_result_score">%1$d / %2$d Correct (%3$d%%)</string>
+    <string name="quiz_result_score">%1$d / %2$d Correct</string>
     <string name="quiz_result_perfect">Perfect score! Great job.</string>
     <string name="quiz_result_missed_title">Missed Characters (%1$d)</string>
     <string name="quiz_retry_missed">Retry Missed (%1$d)</string>
-    <string name="quiz_review_missed_flashcards">Study Cards</string>
+    <string name="quiz_review_missed_flashcards">Review Weak</string>
     <string name="quiz_new_quiz">New Quiz</string>
     <string name="quiz_exit_confirm_title">Exit Quiz?</string>
     <string name="quiz_exit_confirm_body">Current quiz progress will be discarded, while already answered items remain saved.</string>
+    <string name="quiz_exit_confirm_action">Exit</string>
 
     <!-- Chart Screen -->
     <string name="chart_title">Kana Chart</string>

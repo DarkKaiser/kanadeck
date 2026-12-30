@@ -337,7 +337,7 @@ fun QuizScreen(
                         viewModel.resetToSetup()
                     }
                 ) {
-                    Text(stringResource(R.string.confirm))
+                    Text(stringResource(R.string.quiz_exit_confirm_action))
                 }
             },
             dismissButton = {
@@ -663,8 +663,13 @@ private fun QuizSetupContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (uiState.isLoaded && uiState.selectedPoolCount == 0) {
+                    val emptyPoolRes = when (uiState.selectedSource) {
+                        QuizSource.CURRENT_FILTER -> R.string.empty_deck_filter
+                        QuizSource.WEAK_ONLY -> R.string.quiz_empty_pool_weak
+                        QuizSource.BOOKMARKED_ONLY -> R.string.quiz_empty_pool_bookmarked
+                    }
                     Text(
-                        text = stringResource(R.string.quiz_empty_pool),
+                        text = stringResource(emptyPoolRes),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -1390,8 +1395,7 @@ private fun QuizResultContent(
                         text = stringResource(
                             R.string.quiz_result_score,
                             uiState.correctAnswersCount,
-                            uiState.questions.size,
-                            uiState.accuracyPercent
+                            uiState.questions.size
                         ),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer

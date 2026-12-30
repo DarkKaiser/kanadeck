@@ -95,7 +95,7 @@
     <string name="quiz_source_current_questions">현재 필터 (%1$d자 · %2$d문제)</string>
     <string name="quiz_source_weak_questions">취약 글자 (%1$d자 · %2$d문제)</string>
     <string name="quiz_source_bookmarked_questions">즐겨찾기 (%1$d자 · %2$d문제)</string>
-    <string name="quiz_change_filter">필터 변경</string>
+    <string name="quiz_change_filter">범위 설정</string>
     <string name="quiz_count_section">문항 수</string>
     <string name="quiz_count_all">전체</string>
     <string name="quiz_count_all_format">전체 (%1$d문제)</string>
@@ -108,7 +108,8 @@
     <string name="quiz_select_answer_hint">보기 중 정답을 선택해 주세요</string>
     <string name="quiz_start_button">퀴즈 시작</string>
     <string name="quiz_start_button_count">퀴즈 시작 (%1$d문제)</string>
-    <string name="quiz_empty_pool">선택한 출제 범위에 해당하는 글자가 없습니다.</string>
+    <string name="quiz_empty_pool_weak">취약 글자가 없습니다. 퀴즈에서 틀린 글자가 자동으로 기록됩니다.</string>
+    <string name="quiz_empty_pool_bookmarked">즐겨찾기한 글자가 없습니다. 카드나 50음도 표에서 추가해 보세요.</string>
     <string name="quiz_listening_tts_initializing">일본어 음성 엔진을 준비하고 있습니다…</string>
     <string name="quiz_listening_tts_warning">기기에 일본어 TTS 음성 데이터가 없어 듣기 퀴즈를 실행할 수 없습니다. 기기 설정에서 일본어 음성을 설치해 주세요.</string>
     <string name="quiz_open_tts_settings">음성 설정 열기</string>
@@ -118,14 +119,15 @@
     <string name="quiz_correct">정답입니다!</string>
     <string name="quiz_wrong">오답 · 정답: %1$s</string>
     <string name="quiz_result_title">퀴즈 결과</string>
-    <string name="quiz_result_score">%2$d문제 중 %1$d문제 정답 (%3$d%%)</string>
+    <string name="quiz_result_score">%2$d문제 중 %1$d문제 정답</string>
     <string name="quiz_result_perfect">완벽합니다! 모든 문제를 맞혔어요.</string>
-    <string name="quiz_result_missed_title">틀린 글자 (%1$d개)</string>
-    <string name="quiz_retry_missed">틀린 글자만 다시 풀기 (%1$d개)</string>
-    <string name="quiz_review_missed_flashcards">카드로 복습</string>
+    <string name="quiz_result_missed_title">틀린 글자 (%1$d자)</string>
+    <string name="quiz_retry_missed">틀린 글자만 다시 풀기 (%1$d자)</string>
+    <string name="quiz_review_missed_flashcards">취약 카드 복습</string>
     <string name="quiz_new_quiz">새 퀴즈</string>
     <string name="quiz_exit_confirm_title">퀴즈를 종료할까요?</string>
     <string name="quiz_exit_confirm_body">진행 중인 퀴즈는 종료되며, 이미 푼 문제의 정오답 기록은 유지됩니다.</string>
+    <string name="quiz_exit_confirm_action">종료</string>
 
     <!-- Chart Screen -->
     <string name="chart_title">50음도 표</string>
