@@ -71,6 +71,8 @@ import com.darkkaiser.kanadeck.ui.common.openTtsSettings
 import com.darkkaiser.kanadeck.ui.theme.toFontFamily
 import kotlinx.coroutines.launch
 
+private const val DEVELOPER_EMAIL = "darkkaiser@gmail.com"
+
 private enum class ClearDialogType {
     STATS,
     BOOKMARKS
@@ -334,7 +336,8 @@ fun SettingsScreen(
                             SegmentedButton(
                                 selected = prefs.themeMode == mode,
                                 onClick = { viewModel.setThemeMode(mode) },
-                                shape = SegmentedButtonDefaults.itemShape(index, modes.size)
+                                shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                                modifier = Modifier.weight(if (mode == ThemeMode.SYSTEM) 1.4f else 1f)
                             ) {
                                 Text(
                                     text = stringResource(labelRes),
@@ -368,7 +371,7 @@ fun SettingsScreen(
             SettingsSection(title = stringResource(R.string.settings_section_info)) {
                 ActionPreferenceRow(
                     title = stringResource(R.string.settings_version_title),
-                    description = "${stringResource(R.string.app_name)} v${BuildConfig.VERSION_NAME}",
+                    description = "${stringResource(R.string.app_name)} v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                     isDestructive = false,
                     onClick = null
                 )
@@ -379,14 +382,14 @@ fun SettingsScreen(
                     isDestructive = false,
                     onClick = {
                         val intent = Intent(Intent.ACTION_SENDTO).apply {
-                            data = "mailto:darkkaiser78@hotmail.com".toUri()
+                            data = "mailto:$DEVELOPER_EMAIL".toUri()
                             putExtra(Intent.EXTRA_SUBJECT, "[KanaDeck] Feedback")
                         }
                         runCatching { context.startActivity(intent) }
                             .onFailure {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                 clipboard?.setPrimaryClip(
-                                    ClipData.newPlainText("email", "darkkaiser78@hotmail.com")
+                                    ClipData.newPlainText("email", DEVELOPER_EMAIL)
                                 )
                                 coroutineScope.launch {
                                     snackbarHostState.showSnackbar(

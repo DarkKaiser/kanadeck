@@ -191,6 +191,6 @@
     <string name="settings_section_info">프로그램 정보</string>
     <string name="settings_version_title">버전 정보</string>
     <string name="settings_contact_title">개발자에게 메일 보내기</string>
-    <string name="settings_contact_summary">DarkKaiser · darkkaiser78@hotmail.com</string>
+    <string name="settings_contact_summary">DarkKaiser · darkkaiser@gmail.com</string>
     <string name="settings_contact_copied_snackbar">이메일 앱이 없어 주소를 복사했습니다.</string>
 </resources>
