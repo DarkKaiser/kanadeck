@@ -39,7 +39,7 @@
     <string name="filter_section_review">Review Mode</string>
     <string name="filter_section_category">Sound Groups</string>
     <string name="filter_section_rows">Rows</string>
-    <string name="filter_review_hint">Review modes include all matching bookmarked or weak characters for the selected scripts, regardless of group or row filters.</string>
+    <string name="filter_review_hint">Review modes include all matching weak or bookmarked characters for the selected scripts, regardless of group or row filters.</string>
     <string name="card_tap_to_flip">Tap card to reveal answer · Swipe to move</string>
     <string name="card_tap_to_front">Tap card to flip back</string>
     <string name="action_previous">Previous</string>

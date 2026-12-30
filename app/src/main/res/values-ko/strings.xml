@@ -39,7 +39,7 @@
     <string name="filter_section_review">복습 모드</string>
     <string name="filter_section_category">글자 분류</string>
     <string name="filter_section_rows">행별 선택</string>
-    <string name="filter_review_hint">즐겨찾기·취약 글자 복습 시에는 글자 분류·행 설정과 관계없이 선택한 문자 종류의 해당 글자를 모두 포함합니다.</string>
+    <string name="filter_review_hint">취약 글자·즐겨찾기 복습 시에는 글자 분류·행별 선택과 관계없이 선택한 문자 종류의 해당 글자를 모두 포함합니다.</string>
     <string name="card_tap_to_flip">카드를 탭하면 정답 확인 · 좌우 스와이프로 이동</string>
     <string name="card_tap_to_front">카드를 탭하면 앞면으로 돌아갑니다</string>
     <string name="action_previous">이전</string>
