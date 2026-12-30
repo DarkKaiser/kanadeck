@@ -52,6 +52,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -65,6 +66,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -375,14 +377,15 @@ private fun QuizSetupContent(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
         // 1. Quiz Type
-        Text(
-            text = stringResource(R.string.quiz_type_section),
-            style = MaterialTheme.typography.titleMedium
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.quiz_type_section),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             QuizModeOptionCard(
                 title = stringResource(R.string.quiz_type_kana_to_reading),
                 description = stringResource(R.string.quiz_type_kana_to_reading_desc),
@@ -404,6 +407,7 @@ private fun QuizSetupContent(
                 selected = uiState.selectedQuizType == QuizType.LISTENING_TO_KANA,
                 onClick = { onSelectType(QuizType.LISTENING_TO_KANA) }
             )
+            }
         }
 
         if (uiState.selectedQuizType == QuizType.LISTENING_TO_KANA &&
@@ -454,7 +458,7 @@ private fun QuizSetupContent(
         }
 
         // 2. Question Pool
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -472,78 +476,86 @@ private fun QuizSetupContent(
                 Text(
                     text = filterSummary,
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 4.dp)
                 )
             }
-        }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            FilterChip(
-                selected = uiState.selectedSource == QuizSource.CURRENT_FILTER,
-                onClick = { onSelectSource(QuizSource.CURRENT_FILTER) },
-                label = {
-                    Text(
-                        stringResource(
-                            R.string.quiz_source_current_questions,
-                            uiState.currentFilterCount,
-                            uiState.currentFilterCount * multiplier
-                        )
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    FilterChip(
+                        selected = uiState.selectedSource == QuizSource.CURRENT_FILTER,
+                        onClick = { onSelectSource(QuizSource.CURRENT_FILTER) },
+                        label = {
+                            Text(
+                                stringResource(
+                                    R.string.quiz_source_current_questions,
+                                    uiState.currentFilterCount,
+                                    uiState.currentFilterCount * multiplier
+                                )
+                            )
+                        }
+                    )
+                    FilterChip(
+                        selected = uiState.selectedSource == QuizSource.WEAK_ONLY,
+                        onClick = { onSelectSource(QuizSource.WEAK_ONLY) },
+                        label = {
+                            Text(
+                                stringResource(
+                                    R.string.quiz_source_weak_questions,
+                                    uiState.weakCount,
+                                    uiState.weakCount * multiplier
+                                )
+                            )
+                        }
+                    )
+                    FilterChip(
+                        selected = uiState.selectedSource == QuizSource.BOOKMARKED_ONLY,
+                        onClick = { onSelectSource(QuizSource.BOOKMARKED_ONLY) },
+                        label = {
+                            Text(
+                                stringResource(
+                                    R.string.quiz_source_bookmarked_questions,
+                                    uiState.bookmarkedCount,
+                                    uiState.bookmarkedCount * multiplier
+                                )
+                            )
+                        }
                     )
                 }
-            )
-            FilterChip(
-                selected = uiState.selectedSource == QuizSource.WEAK_ONLY,
-                onClick = { onSelectSource(QuizSource.WEAK_ONLY) },
-                label = {
-                    Text(
-                        stringResource(
-                            R.string.quiz_source_weak_questions,
-                            uiState.weakCount,
-                            uiState.weakCount * multiplier
-                        )
-                    )
-                }
-            )
-            FilterChip(
-                selected = uiState.selectedSource == QuizSource.BOOKMARKED_ONLY,
-                onClick = { onSelectSource(QuizSource.BOOKMARKED_ONLY) },
-                label = {
-                    Text(
-                        stringResource(
-                            R.string.quiz_source_bookmarked_questions,
-                            uiState.bookmarkedCount,
-                            uiState.bookmarkedCount * multiplier
-                        )
-                    )
-                }
-            )
+            }
         }
 
         // 3. Question Count
-        Text(
-            text = stringResource(R.string.quiz_count_section),
-            style = MaterialTheme.typography.titleMedium
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf(10, 20, null).forEach { count ->
-                val isEnabled = count == null || uiState.selectedPoolQuestionCount >= count
-                FilterChip(
-                    selected = effectiveSelectedCount == count,
-                    enabled = isEnabled,
-                    onClick = { onSelectCount(count) },
-                    label = {
-                        Text(
-                            text = count?.toString() ?: stringResource(
-                                R.string.quiz_count_all_format,
-                                uiState.selectedPoolQuestionCount
-                            )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = stringResource(R.string.quiz_count_section),
+                style = MaterialTheme.typography.titleMedium
+            )
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    listOf(10, 20, null).forEach { count ->
+                        val isEnabled = count == null || uiState.selectedPoolQuestionCount >= count
+                        FilterChip(
+                            selected = effectiveSelectedCount == count,
+                            enabled = isEnabled,
+                            onClick = { onSelectCount(count) },
+                            label = {
+                                Text(
+                                    text = count?.toString() ?: stringResource(
+                                        R.string.quiz_count_all_format,
+                                        uiState.selectedPoolQuestionCount
+                                    )
+                                )
+                            }
                         )
                     }
-                )
+                }
             }
         }
 
