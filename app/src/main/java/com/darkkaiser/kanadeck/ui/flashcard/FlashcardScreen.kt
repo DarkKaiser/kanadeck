@@ -1,5 +1,6 @@
 package com.darkkaiser.kanadeck.ui.flashcard
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,7 +27,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -36,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -47,8 +48,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,8 +61,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -415,7 +418,7 @@ private fun FilterSummaryRow(
 
     val tags = buildList {
         if (filter.includeHiragana && filter.includeKatakana) {
-            add("${stringResource(R.string.hiragana)} · ${stringResource(R.string.katakana)}")
+            add("${stringResource(R.string.hiragana)}·${stringResource(R.string.katakana)}")
         } else if (filter.includeHiragana) {
             add(stringResource(R.string.hiragana))
         } else if (filter.includeKatakana) {
@@ -438,99 +441,117 @@ private fun FilterSummaryRow(
         }
     }
 
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        if (activeReviewLabel != null) {
-            item(key = "active_review_mode") {
-                val containerColor = if (filter.reviewFilterMode == ReviewFilterMode.WEAK) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.primaryContainer
-                }
-                val labelColor = if (filter.reviewFilterMode == ReviewFilterMode.WEAK) {
-                    MaterialTheme.colorScheme.onSecondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                }
-                InputChip(
-                    selected = true,
-                    onClick = onClearReviewMode,
-                    label = {
-                        Text(
-                            text = activeReviewLabel,
-                            style = MaterialTheme.typography.labelMedium
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (activeReviewLabel != null) {
+                    item(key = "active_review_mode") {
+                        val containerColor = if (filter.reviewFilterMode == ReviewFilterMode.WEAK) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.primaryContainer
+                        }
+                        val labelColor = if (filter.reviewFilterMode == ReviewFilterMode.WEAK) {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        }
+                        InputChip(
+                            selected = true,
+                            onClick = onClearReviewMode,
+                            label = {
+                                Text(
+                                    text = activeReviewLabel,
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            },
+                            trailingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.close),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            colors = InputChipDefaults.inputChipColors(
+                                selectedContainerColor = containerColor,
+                                selectedLabelColor = labelColor,
+                                selectedTrailingIconColor = labelColor
+                            ),
+                            border = null
                         )
-                    },
-                    trailingIcon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = stringResource(R.string.close),
-                            modifier = Modifier.size(16.dp)
-                        )
-                    },
-                    colors = InputChipDefaults.inputChipColors(
-                        selectedContainerColor = containerColor,
-                        selectedLabelColor = labelColor,
-                        selectedTrailingIconColor = labelColor
-                    ),
-                    border = null
-                )
+                    }
+                }
+                item {
+                    FilterChip(
+                        selected = alwaysShowReading,
+                        onClick = onToggleReading,
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Visibility,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = stringResource(R.string.flashcard_quick_reading),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = autoPlayTts,
+                        onClick = onToggleAutoTts,
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = stringResource(R.string.flashcard_quick_auto_tts),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                    )
+                }
             }
-        }
-        item {
-            FilterChip(
-                selected = alwaysShowReading,
-                onClick = onToggleReading,
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Rounded.Visibility,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                },
-                label = {
-                    Text(
-                        text = stringResource(R.string.flashcard_quick_reading),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-            )
-        }
-        item {
-            FilterChip(
-                selected = autoPlayTts,
-                onClick = onToggleAutoTts,
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                },
-                label = {
-                    Text(
-                        text = stringResource(R.string.flashcard_quick_auto_tts),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-            )
         }
         if (tags.isNotEmpty()) {
-            item(key = "filter_tags_divider") {
-                VerticalDivider(
-                    modifier = Modifier.height(20.dp),
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onOpenFilter)
+                    .padding(horizontal = 2.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.flashcard_scope_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = tags.joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
             }
-        }
-        items(tags.size) { idx ->
-            AssistChip(
-                onClick = onOpenFilter,
-                label = { Text(text = tags[idx], style = MaterialTheme.typography.labelMedium) }
-            )
         }
     }
 }

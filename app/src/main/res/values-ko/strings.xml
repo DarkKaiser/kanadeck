@@ -46,6 +46,7 @@
     <string name="action_reshuffle_round">다시 섞기</string>
     <string name="flashcard_quick_reading">발음 표시</string>
     <string name="flashcard_quick_auto_tts">자동 재생</string>
+    <string name="flashcard_scope_label">범위</string>
     <string name="flashcard_action_speak">발음</string>
     <string name="flashcard_action_weak">취약</string>
     <string name="flashcard_action_weak_active">취약</string>

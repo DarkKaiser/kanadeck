@@ -46,6 +46,7 @@
     <string name="action_reshuffle_round">Reshuffle</string>
     <string name="flashcard_quick_reading">Reading</string>
     <string name="flashcard_quick_auto_tts">Auto-play</string>
+    <string name="flashcard_scope_label">Scope</string>
     <string name="flashcard_action_speak">Listen</string>
     <string name="flashcard_action_weak">Weak</string>
     <string name="flashcard_action_weak_active">Review</string>
