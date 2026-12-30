@@ -116,7 +116,7 @@ fun FlashcardScreen(
                 FlashcardEvent.DeckShuffled -> {
                     val message = context.getString(R.string.action_shuffled_snackbar)
                     val dismissJob = coroutineScope.launch {
-                        delay(3_000L)
+                        delay(2_000L)
                         val current = snackbarHostState.currentSnackbarData
                         if (current?.visuals?.message == message) {
                             current.dismiss()
