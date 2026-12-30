@@ -49,7 +49,7 @@
     <string name="flashcard_action_speak">발음</string>
     <string name="flashcard_action_weak">취약</string>
     <string name="flashcard_action_weak_active">복습</string>
-    <string name="flashcard_action_bookmark">저장</string>
+    <string name="flashcard_action_bookmark">즐겨찾기</string>
     <string name="flashcard_action_bookmarked">저장됨</string>
     <string name="flashcard_swipe_next_hint">다음 카드</string>
     <string name="flashcard_swipe_reshuffle_hint">다시 섞기</string>
