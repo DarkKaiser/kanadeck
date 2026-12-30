@@ -38,6 +38,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Flag
@@ -46,6 +47,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -88,6 +90,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -114,6 +118,7 @@ import com.darkkaiser.kanadeck.ui.common.localizedChipLabel
 import com.darkkaiser.kanadeck.ui.common.localizedName
 import com.darkkaiser.kanadeck.ui.common.openTtsSettings
 import com.darkkaiser.kanadeck.ui.theme.BookmarkGold
+import com.darkkaiser.kanadeck.ui.theme.BookmarkGoldLabelLight
 import com.darkkaiser.kanadeck.ui.theme.toFontFamily
 import kotlinx.coroutines.launch
 
@@ -1310,26 +1315,42 @@ private fun KanaDetailBottomSheet(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                FilledTonalButton(
+                val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
+                val bookmarkLabelColor = if (progress.isBookmarked) {
+                    if (isLightTheme) BookmarkGoldLabelLight else BookmarkGold
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                }
+                OutlinedButton(
                     onClick = onToggleBookmark,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = if (progress.isBookmarked) {
+                            BookmarkGold.copy(alpha = 0.16f)
+                        } else {
+                            Color.Transparent
+                        },
+                        contentColor = bookmarkLabelColor
+                    ),
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (progress.isBookmarked) {
+                            BookmarkGold.copy(alpha = 0.55f)
+                        } else {
+                            MaterialTheme.colorScheme.outline
+                        }
+                    ),
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(
                         imageVector = if (progress.isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarOutline,
                         contentDescription = null,
-                        tint = if (progress.isBookmarked) BookmarkGold else MaterialTheme.colorScheme.onSecondaryContainer,
+                        tint = if (progress.isBookmarked) BookmarkGold else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = stringResource(
-                            if (progress.isBookmarked) {
-                                R.string.chart_bookmark_remove_short
-                            } else {
-                                R.string.chart_bookmark_add_short
-                            }
-                        ),
+                        text = stringResource(R.string.chart_bookmark_add_short),
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis
@@ -1339,20 +1360,36 @@ private fun KanaDetailBottomSheet(
 
             OutlinedButton(
                 onClick = onToggleWeak,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (progress.needsReview) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        Color.Transparent
+                    },
+                    contentColor = if (progress.needsReview) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
+                ),
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (progress.needsReview) {
+                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.55f)
+                    } else {
+                        MaterialTheme.colorScheme.outline
+                    }
+                ),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Flag,
+                    imageVector = if (progress.needsReview) Icons.Rounded.Flag else Icons.Outlined.Flag,
                     contentDescription = null,
                     tint = if (progress.needsReview) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(
-                        if (progress.needsReview) R.string.chart_unmark_weak else R.string.chart_mark_weak
-                    )
-                )
+                Text(text = stringResource(R.string.review_weak))
             }
         }
     }
