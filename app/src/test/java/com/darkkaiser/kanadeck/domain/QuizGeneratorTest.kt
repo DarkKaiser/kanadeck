@@ -3,6 +3,7 @@ package com.darkkaiser.kanadeck.domain
 import com.darkkaiser.kanadeck.data.catalog.KanaCatalog
 import com.darkkaiser.kanadeck.data.model.KanaItemWithProgress
 import com.darkkaiser.kanadeck.data.model.KanaProgress
+import com.darkkaiser.kanadeck.data.model.KanaScript
 import com.darkkaiser.kanadeck.data.model.QuizSource
 import com.darkkaiser.kanadeck.data.model.QuizType
 import com.darkkaiser.kanadeck.data.model.StudyFilter
@@ -97,6 +98,38 @@ class QuizGeneratorTest {
 
         assertEquals(3, questions.size)
         assertEquals(customIds, questions.map { it.target.id }.toSet())
+        assertTrue(questions.all { it.options.size == 4 })
+    }
+
+    @Test
+    fun retryMissedTargetsUsesExactCharacterAndScriptPairs() {
+        val tsu = KanaCatalog.findById(18)!! // つ / ツ
+        val ku = KanaCatalog.findById(8)!!   // く / ク
+        val ne = KanaCatalog.findById(24)!!  // ね / ネ
+        val missedTargets = listOf(
+            QuizTarget(tsu, KanaScript.KATAKANA),
+            QuizTarget(ku, KanaScript.HIRAGANA),
+            QuizTarget(ne, KanaScript.HIRAGANA),
+            QuizTarget(ne, KanaScript.KATAKANA)
+        )
+        // Even when both scripts are enabled in studyFilter, only the exact missed pairs should appear
+        val filter = StudyFilter(includeHiragana = true, includeKatakana = true)
+
+        val questions = quizGenerator.generateQuiz(
+            allItems = allItems(),
+            studyFilter = filter,
+            source = QuizSource.CURRENT_FILTER,
+            quizType = QuizType.KANA_TO_READING,
+            questionCount = null,
+            customTargets = missedTargets,
+            random = Random(42)
+        )
+
+        assertEquals(4, questions.size)
+        assertEquals(
+            missedTargets.map { it.character.id to it.script }.toSet(),
+            questions.map { it.target.id to it.script }.toSet()
+        )
         assertTrue(questions.all { it.options.size == 4 })
     }
 }

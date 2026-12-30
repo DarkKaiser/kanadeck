@@ -1400,7 +1400,7 @@ private fun QuizResultContent(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
-                    if (uiState.missedCharacters.isEmpty()) {
+                    if (uiState.missedTargets.isEmpty()) {
                         Text(
                             text = stringResource(R.string.quiz_result_perfect),
                             style = MaterialTheme.typography.bodyMedium,
@@ -1410,13 +1410,14 @@ private fun QuizResultContent(
                 }
             }
 
-            if (uiState.missedCharacters.isNotEmpty()) {
+            if (uiState.missedTargets.isNotEmpty()) {
                 Text(
-                    text = stringResource(R.string.quiz_result_missed_title, uiState.missedCharacters.size),
+                    text = stringResource(R.string.quiz_result_missed_title, uiState.missedTargets.size),
                     style = MaterialTheme.typography.titleMedium
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    uiState.missedCharacters.forEach { character ->
+                    uiState.missedTargets.forEach { target ->
+                        val character = target.character
                         val isBookmarked = uiState.progressMap[character.id]?.isBookmarked == true
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -1436,9 +1437,9 @@ private fun QuizResultContent(
                                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                                 ) {
                                     Text(
-                                        text = "${character.hiragana} / ${character.katakana}",
+                                        text = character.textFor(target.script),
                                         fontFamily = kanaFont,
-                                        fontSize = 22.sp,
+                                        fontSize = 24.sp,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -1488,7 +1489,7 @@ private fun QuizResultContent(
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (uiState.missedCharacters.isNotEmpty()) {
+                if (uiState.missedTargets.isNotEmpty()) {
                     Button(
                         onClick = onRetryMissed,
                         modifier = Modifier
@@ -1499,7 +1500,7 @@ private fun QuizResultContent(
                         Icon(imageVector = Icons.Rounded.Refresh, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = stringResource(R.string.quiz_retry_missed, uiState.missedCharacters.size),
+                            text = stringResource(R.string.quiz_retry_missed, uiState.missedTargets.size),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

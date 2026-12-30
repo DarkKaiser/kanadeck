@@ -121,7 +121,7 @@
     <string name="quiz_result_title">Quiz Complete</string>
     <string name="quiz_result_score">%1$d / %2$d Correct</string>
     <string name="quiz_result_perfect">Perfect score! Great job.</string>
-    <string name="quiz_result_missed_title">Missed Characters (%1$d)</string>
+    <string name="quiz_result_missed_title">Missed Questions (%1$d)</string>
     <string name="quiz_retry_missed">Retry Missed (%1$d)</string>
     <string name="quiz_review_missed_flashcards">Study Weak</string>
     <string name="quiz_new_quiz">New Quiz</string>

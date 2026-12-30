@@ -22,6 +22,7 @@ import com.darkkaiser.kanadeck.domain.FlashcardDeckGenerator
 import com.darkkaiser.kanadeck.domain.QuizGenerator
 import com.darkkaiser.kanadeck.domain.QuizOption
 import com.darkkaiser.kanadeck.domain.QuizQuestion
+import com.darkkaiser.kanadeck.domain.QuizTarget
 import com.darkkaiser.kanadeck.util.HapticFeedbackHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -68,7 +69,7 @@ data class QuizUiState(
     val currentQuestionIndex: Int = 0,
     val selectedOptionIndex: Int? = null,
     val correctAnswersCount: Int = 0,
-    val missedCharacters: List<KanaCharacter> = emptyList(),
+    val missedTargets: List<QuizTarget> = emptyList(),
     val progressMap: Map<Int, KanaProgress> = emptyMap()
 ) {
     val currentQuestion: QuizQuestion?
@@ -124,7 +125,7 @@ class QuizViewModel @Inject constructor(
         const val KEY_CURRENT_INDEX = "quiz_current_index"
         const val KEY_SELECTED_OPTION_INDEX = "quiz_selected_option_index"
         const val KEY_CORRECT_COUNT = "quiz_correct_count"
-        const val KEY_MISSED_IDS = "quiz_missed_ids"
+        const val KEY_MISSED_TARGETS = "quiz_missed_targets"
         const val KEY_QUESTIONS = "quiz_questions"
     }
 
@@ -165,9 +166,8 @@ class QuizViewModel @Inject constructor(
         val rawSelected = savedStateHandle.get<Int>(KEY_SELECTED_OPTION_INDEX)
         val selectedOptionIndex = rawSelected?.takeIf { it >= 0 }
         val correctCount = savedStateHandle.get<Int>(KEY_CORRECT_COUNT) ?: 0
-        val missedCharacters = savedStateHandle.get<IntArray>(KEY_MISSED_IDS)
-            ?.toList()
-            ?.mapNotNull { KanaCatalog.findById(it) }
+        val missedTargets = savedStateHandle.get<ArrayList<String>>(KEY_MISSED_TARGETS)
+            ?.mapNotNull { deserializeTarget(it) }
             .orEmpty()
 
         return QuizUiState(
@@ -179,7 +179,7 @@ class QuizViewModel @Inject constructor(
             currentQuestionIndex = currentIdx,
             selectedOptionIndex = selectedOptionIndex,
             correctAnswersCount = correctCount,
-            missedCharacters = missedCharacters
+            missedTargets = missedTargets
         )
     }
 
@@ -191,12 +191,22 @@ class QuizViewModel @Inject constructor(
         savedStateHandle[KEY_CURRENT_INDEX] = state.currentQuestionIndex
         savedStateHandle[KEY_SELECTED_OPTION_INDEX] = state.selectedOptionIndex ?: -1
         savedStateHandle[KEY_CORRECT_COUNT] = state.correctAnswersCount
-        savedStateHandle[KEY_MISSED_IDS] = state.missedCharacters.map { it.id }.toIntArray()
+        savedStateHandle[KEY_MISSED_TARGETS] = ArrayList(
+            state.missedTargets.map { "${it.character.id}:${it.script.name}" }
+        )
         savedStateHandle[KEY_QUESTIONS] = if (state.phase == QuizPhase.SETUP) {
             null
         } else {
             ArrayList(state.questions.map { serializeQuestion(it) })
         }
+    }
+
+    private fun deserializeTarget(raw: String): QuizTarget? {
+        val parts = raw.split(":")
+        if (parts.size != 2) return null
+        val character = parts[0].toIntOrNull()?.let { KanaCatalog.findById(it) } ?: return null
+        val script = runCatching { KanaScript.valueOf(parts[1]) }.getOrNull() ?: return null
+        return QuizTarget(character = character, script = script)
     }
 
     private fun serializeQuestion(question: QuizQuestion): String {
@@ -340,10 +350,10 @@ class QuizViewModel @Inject constructor(
         return candidateCount * scriptsCount
     }
 
-    fun startQuiz(customCharacterIds: Set<Int>? = null) {
+    fun startQuiz(customTargets: List<QuizTarget>? = null) {
         autoAdvanceJob?.cancel()
         val state = _uiState.value
-        if (customCharacterIds == null && !state.canStartQuiz) return
+        if (customTargets == null && !state.canStartQuiz) return
         if (state.selectedQuizType == QuizType.LISTENING_TO_KANA && state.ttsStatus != TtsStatus.READY) {
             if (state.ttsStatus != TtsStatus.INITIALIZING) {
                 viewModelScope.launch { _events.send(QuizEvent.TtsUnavailable) }
@@ -356,8 +366,8 @@ class QuizViewModel @Inject constructor(
             studyFilter = latestStudyFilter,
             source = state.selectedSource,
             quizType = state.selectedQuizType,
-            questionCount = if (customCharacterIds != null) null else state.selectedQuestionCount,
-            customCharacterIds = customCharacterIds
+            questionCount = if (customTargets != null) null else state.selectedQuestionCount,
+            customTargets = customTargets
         )
         if (questions.isEmpty()) return
 
@@ -368,7 +378,7 @@ class QuizViewModel @Inject constructor(
                 currentQuestionIndex = 0,
                 selectedOptionIndex = null,
                 correctAnswersCount = 0,
-                missedCharacters = emptyList()
+                missedTargets = emptyList()
             )
         }
         persistQuizState(next)
@@ -390,17 +400,21 @@ class QuizViewModel @Inject constructor(
             hapticFeedbackHelper.performCardTick()
         }
 
-        val updatedMissed = if (!option.isCorrect && state.missedCharacters.none { it.id == question.target.id }) {
-            state.missedCharacters + question.target
+        val targetPair = QuizTarget(question.target, question.script)
+        val updatedMissed = if (!option.isCorrect && state.missedTargets.none {
+                it.character.id == targetPair.character.id && it.script == targetPair.script
+            }
+        ) {
+            state.missedTargets + targetPair
         } else {
-            state.missedCharacters
+            state.missedTargets
         }
 
         val next = _uiState.updateAndGet {
             it.copy(
                 selectedOptionIndex = optionIndex,
                 correctAnswersCount = if (option.isCorrect) it.correctAnswersCount + 1 else it.correctAnswersCount,
-                missedCharacters = updatedMissed
+                missedTargets = updatedMissed
             )
         }
         persistQuizState(next)
@@ -411,7 +425,7 @@ class QuizViewModel @Inject constructor(
             null
         }
 
-        val alreadyMissedInSession = state.missedCharacters.any { it.id == question.target.id }
+        val alreadyMissedInSession = state.missedTargets.any { it.character.id == question.target.id }
 
         viewModelScope.launch {
             kanaRepository.recordQuizAnswer(
@@ -500,9 +514,9 @@ class QuizViewModel @Inject constructor(
     }
 
     fun retryMissedCharacters() {
-        val missedIds = _uiState.value.missedCharacters.map { it.id }.toSet()
-        if (missedIds.isEmpty()) return
-        startQuiz(customCharacterIds = missedIds)
+        val missed = _uiState.value.missedTargets
+        if (missed.isEmpty()) return
+        startQuiz(customTargets = missed)
     }
 
     fun prepareWeakFlashcardReview() {
@@ -534,7 +548,7 @@ class QuizViewModel @Inject constructor(
                 currentQuestionIndex = 0,
                 selectedOptionIndex = null,
                 correctAnswersCount = 0,
-                missedCharacters = emptyList()
+                missedTargets = emptyList()
             )
         }
         persistQuizState(next)

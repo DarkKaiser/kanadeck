@@ -11,6 +11,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.random.Random
 
+data class QuizTarget(
+    val character: KanaCharacter,
+    val script: KanaScript
+)
+
 data class QuizOption(
     val character: KanaCharacter,
     val script: KanaScript,
@@ -57,23 +62,33 @@ class QuizGenerator @Inject constructor(
         quizType: QuizType,
         questionCount: Int?,
         customCharacterIds: Set<Int>? = null,
+        customTargets: List<QuizTarget>? = null,
         random: Random = Random.Default
     ): List<QuizQuestion> {
-        val scripts = studyFilter.enabledScripts().ifEmpty { listOf(KanaScript.HIRAGANA) }
-        val candidates = resolveCandidateItems(
-            allItems = allItems,
-            studyFilter = studyFilter,
-            source = source,
-            customCharacterIds = customCharacterIds
-        )
-        if (candidates.isEmpty()) return emptyList()
+        val cardPool = if (customTargets != null) {
+            customTargets
+                .distinctBy { it.character.id to it.script }
+                .map { it.character to it.script }
+                .toMutableList()
+        } else {
+            val scripts = studyFilter.enabledScripts().ifEmpty { listOf(KanaScript.HIRAGANA) }
+            val candidates = resolveCandidateItems(
+                allItems = allItems,
+                studyFilter = studyFilter,
+                source = source,
+                customCharacterIds = customCharacterIds
+            )
+            if (candidates.isEmpty()) return emptyList()
 
-        val cardPool = mutableListOf<Pair<KanaCharacter, KanaScript>>()
-        for (item in candidates) {
-            for (script in scripts) {
-                cardPool.add(item.character to script)
+            mutableListOf<Pair<KanaCharacter, KanaScript>>().apply {
+                for (item in candidates) {
+                    for (script in scripts) {
+                        add(item.character to script)
+                    }
+                }
             }
         }
+        if (cardPool.isEmpty()) return emptyList()
         cardPool.shuffle(random)
 
         val selectedTargets = if (questionCount != null && questionCount > 0) {
