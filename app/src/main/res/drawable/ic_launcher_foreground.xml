@@ -4,36 +4,36 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Stacked subtle rear card -->
-    <path
-        android:fillColor="#38FFFFFF"
-        android:pathData="M34,27 L78,27 C81.3,27 84,29.7 84,33 L84,75 C84,78.3 81.3,81 78,81 L34,81 C30.7,81 28,78.3 28,75 L28,33 C28,29.7 30.7,27 34,27 Z" />
-    <!-- Primary warm washi card -->
-    <path
-        android:fillColor="#FAF8F5"
-        android:pathData="M28,24 L74,24 C77.3,24 80,26.7 80,30 L80,74 C80,77.3 77.3,80 74,80 L28,80 C24.7,80 22,77.3 22,74 L22,30 C22,26.7 24.7,24 28,24 Z" />
-    <!-- Akane red seal accent dot -->
-    <path
-        android:fillColor="#C85A4A"
-        android:pathData="M67,31 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
-    <!-- Stylized minimalist 'あ' strokes in deep indigo -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M34,42 C44,41 55,39 64,37"
-        android:strokeColor="#2B4C7E"
-        android:strokeLineCap="round"
-        android:strokeWidth="4.4" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M48,33 C47,46 47,58 49,69"
-        android:strokeColor="#2B4C7E"
-        android:strokeLineCap="round"
-        android:strokeWidth="4.4" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M58,47 C54,58 44,68 36,67 C31,66 32,57 41,52 C51,47 64,51 64,60 C64,67 57,71 50,72"
-        android:strokeColor="#2B4C7E"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="4.4" />
+    <group
+        android:pivotX="50"
+        android:pivotY="51"
+        android:scaleX="1.08"
+        android:scaleY="1.08"
+        android:translateX="3.5"
+        android:translateY="4.0">
+        <!-- Akane red seal accent dot -->
+        <path
+            android:fillColor="#C85A4A"
+            android:pathData="M67,31 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+        <!-- Stylized minimalist 'あ' strokes in deep indigo -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M34,42 C44,41 55,39 64,37"
+            android:strokeColor="#2B4C7E"
+            android:strokeLineCap="round"
+            android:strokeWidth="4.4" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M48,33 C47,46 47,58 49,69"
+            android:strokeColor="#2B4C7E"
+            android:strokeLineCap="round"
+            android:strokeWidth="4.4" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M58,47 C54,58 44,68 36,67 C31,66 32,57 41,52 C51,47 64,51 64,60 C64,67 57,71 50,72"
+            android:strokeColor="#2B4C7E"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="4.4" />
+    </group>
 </vector>
