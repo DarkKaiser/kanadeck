@@ -78,11 +78,11 @@
     <string name="quiz_title">일본어 글자 퀴즈</string>
     <string name="quiz_type_section">퀴즈 유형</string>
     <string name="quiz_type_kana_to_reading">글자 → 발음</string>
-    <string name="quiz_type_kana_to_reading_desc">일본어 글자를 보고 알맞은 발음을 고릅니다</string>
+    <string name="quiz_type_kana_to_reading_desc">글자를 보고 한글·로마자 발음을 고릅니다</string>
     <string name="quiz_type_reading_to_kana">발음 → 글자</string>
-    <string name="quiz_type_reading_to_kana_desc">발음을 보고 알맞은 일본어 글자를 고릅니다</string>
+    <string name="quiz_type_reading_to_kana_desc">한글·로마자 발음을 보고 글자를 고릅니다</string>
     <string name="quiz_type_listening">듣기 → 글자</string>
-    <string name="quiz_type_listening_desc">일본어 발음을 듣고 알맞은 글자를 고릅니다</string>
+    <string name="quiz_type_listening_desc">일본어 음성을 듣고 알맞은 글자를 고릅니다</string>
     <string name="quiz_source_section">출제 범위</string>
     <string name="quiz_source_current_short">현재 필터</string>
     <string name="quiz_source_question_count_format">%1$d문제</string>
