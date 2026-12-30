@@ -75,7 +75,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun testTtsVoice() {
-        val spoken = ttsManager.speak("あ、い、う")
+        val spoken = ttsManager.speak("あ、い、う、え、お")
         if (!spoken) {
             viewModelScope.launch { _events.send(SettingsEvent.TtsUnavailable) }
         }
