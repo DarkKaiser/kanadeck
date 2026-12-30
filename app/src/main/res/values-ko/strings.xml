@@ -157,7 +157,7 @@
     <string name="chart_show_all">전체 보기</string>
     <string name="chart_progress_summary">학습 완료 %1$d/%2$d음 · 퀴즈 정답률 %3$d%% (%4$d/%5$d)</string>
     <string name="chart_progress_no_attempts">학습 완료 0/%1$d음 · 길게 눌러 바로 듣기</string>
-    <string name="chart_study_filtered">이 글자 암기</string>
+    <string name="chart_study_filtered">암기하기</string>
     <string name="chart_quiz_filtered">퀴즈 풀기</string>
     <string name="chart_section_seion">청음</string>
     <string name="chart_section_dakuon">탁음·반탁음</string>
