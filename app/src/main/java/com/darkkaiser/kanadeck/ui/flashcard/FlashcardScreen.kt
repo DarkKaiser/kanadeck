@@ -35,8 +35,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -50,7 +48,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -463,63 +460,6 @@ private fun FilterSummaryRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (activeReviewLabel != null) {
-                    item(key = "active_review_mode") {
-                        val containerColor = if (filter.reviewFilterMode == ReviewFilterMode.WEAK) {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.primaryContainer
-                        }
-                        val labelColor = if (filter.reviewFilterMode == ReviewFilterMode.WEAK) {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        }
-                        val leadingIcon = if (filter.reviewFilterMode == ReviewFilterMode.WEAK) {
-                            Icons.Rounded.Flag
-                        } else {
-                            Icons.Rounded.Star
-                        }
-                        InputChip(
-                            selected = true,
-                            onClick = onClearReviewMode,
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = leadingIcon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            label = {
-                                Text(
-                                    text = activeReviewLabel,
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            },
-                            trailingIcon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = stringResource(R.string.close),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            colors = InputChipDefaults.inputChipColors(
-                                selectedContainerColor = containerColor,
-                                selectedLeadingIconColor = labelColor,
-                                selectedLabelColor = labelColor,
-                                selectedTrailingIconColor = labelColor
-                            ),
-                            border = null
-                        )
-                    }
-                    item(key = "active_review_divider") {
-                        VerticalDivider(
-                            modifier = Modifier.height(20.dp),
-                            thickness = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
-                    }
-                }
                 item {
                     FilterChip(
                         selected = alwaysShowReading,
@@ -560,7 +500,7 @@ private fun FilterSummaryRow(
                 }
             }
         }
-        if (tags.isNotEmpty()) {
+        if (activeReviewLabel != null || tags.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -576,14 +516,65 @@ private fun FilterSummaryRow(
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary
                 )
-                Text(
-                    text = tags.joinToString(" · "),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
+                if (activeReviewLabel != null) {
+                    val containerColor = if (filter.reviewFilterMode == ReviewFilterMode.WEAK) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer
+                    }
+                    val labelColor = if (filter.reviewFilterMode == ReviewFilterMode.WEAK) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    }
+                    val leadingIcon = if (filter.reviewFilterMode == ReviewFilterMode.WEAK) {
+                        Icons.Rounded.Flag
+                    } else {
+                        Icons.Rounded.Star
+                    }
+                    Surface(
+                        color = containerColor,
+                        shape = RoundedCornerShape(999.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable(onClick = onClearReviewMode)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = leadingIcon,
+                                contentDescription = null,
+                                tint = labelColor,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = activeReviewLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = labelColor,
+                                maxLines = 1
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.close),
+                                tint = labelColor,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                    }
+                }
+                if (tags.isNotEmpty()) {
+                    Text(
+                        text = tags.joinToString(" · "),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
     }
