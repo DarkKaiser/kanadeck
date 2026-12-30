@@ -425,7 +425,7 @@ class QuizViewModel @Inject constructor(
             val expectedQuestionIndex = state.currentQuestionIndex
             autoAdvanceJob?.cancel()
             autoAdvanceJob = viewModelScope.launch {
-                val minDelayJob = launch { delay(700L) }
+                val minDelayJob = launch { delay(1_100L) }
                 if (spokenUtteranceId != null) {
                     ttsManager.awaitUtteranceDone(spokenUtteranceId, timeoutMillis = 1800L)
                 }
