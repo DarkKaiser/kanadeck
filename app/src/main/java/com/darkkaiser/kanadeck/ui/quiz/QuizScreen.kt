@@ -1553,6 +1553,12 @@ private fun QuizResultContent(
                                 .height(48.dp),
                             shape = RoundedCornerShape(16.dp)
                         ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = stringResource(R.string.quiz_new_quiz),
                                 maxLines = 1,
@@ -1568,6 +1574,12 @@ private fun QuizResultContent(
                             .height(54.dp),
                         shape = RoundedCornerShape(16.dp)
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.quiz_new_quiz))
                     }
                 }
