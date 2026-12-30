@@ -513,6 +513,13 @@ class QuizViewModel @Inject constructor(
         }
     }
 
+    fun toggleWeakFlag(characterId: Int) {
+        autoAdvanceJob?.cancel()
+        viewModelScope.launch {
+            kanaRepository.toggleWeakFlag(characterId)
+        }
+    }
+
     fun retryMissedCharacters() {
         val missed = _uiState.value.missedTargets
         if (missed.isEmpty()) return

@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -303,6 +304,7 @@ fun QuizScreen(
                 QuizPhase.RESULT -> QuizResultContent(
                     uiState = uiState,
                     onSpeakCharacter = viewModel::speakCharacter,
+                    onToggleWeak = viewModel::toggleWeakFlag,
                     onToggleBookmark = viewModel::toggleBookmark,
                     onRetryMissed = viewModel::retryMissedCharacters,
                     onReviewMissedInFlashcards = viewModel::prepareWeakFlashcardReview,
@@ -1359,6 +1361,7 @@ private fun QuizOptionButton(
 private fun QuizResultContent(
     uiState: QuizUiState,
     onSpeakCharacter: (KanaCharacter) -> Unit,
+    onToggleWeak: (Int) -> Unit,
     onToggleBookmark: (Int) -> Unit,
     onRetryMissed: () -> Unit,
     onReviewMissedInFlashcards: () -> Unit,
@@ -1418,7 +1421,9 @@ private fun QuizResultContent(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     uiState.missedTargets.forEach { target ->
                         val character = target.character
-                        val isBookmarked = uiState.progressMap[character.id]?.isBookmarked == true
+                        val progress = uiState.progressMap[character.id]
+                        val isWeak = progress?.needsReview == true
+                        val isBookmarked = progress?.isBookmarked == true
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             shape = RoundedCornerShape(16.dp),
@@ -1458,6 +1463,17 @@ private fun QuizResultContent(
                                             imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                                             contentDescription = stringResource(R.string.cd_speak),
                                             tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    IconButton(onClick = { onToggleWeak(character.id) }) {
+                                        Icon(
+                                            imageVector = if (isWeak) Icons.Rounded.Flag else Icons.Outlined.Flag,
+                                            contentDescription = stringResource(R.string.cd_toggle_weak),
+                                            tint = if (isWeak) {
+                                                MaterialTheme.colorScheme.secondary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            }
                                         )
                                     }
                                     IconButton(onClick = { onToggleBookmark(character.id) }) {
