@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,7 +57,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -1591,8 +1591,12 @@ private fun QuizResultContent(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        OutlinedButton(
+                        FilledTonalButton(
                             onClick = onNewQuiz,
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ),
                             contentPadding = PaddingValues(horizontal = 12.dp),
                             modifier = Modifier
                                 .weight(0.85f)
@@ -1613,7 +1617,7 @@ private fun QuizResultContent(
                         }
                     }
                 } else {
-                    OutlinedButton(
+                    Button(
                         onClick = onNewQuiz,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1626,7 +1630,10 @@ private fun QuizResultContent(
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.quiz_new_quiz))
+                        Text(
+                            text = stringResource(R.string.quiz_new_quiz),
+                            style = MaterialTheme.typography.titleMedium
+                        )
                     }
                 }
             }
