@@ -29,13 +29,13 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.rounded.Abc
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Style
@@ -390,7 +390,7 @@ private fun QuizSetupContent(
             QuizModeOptionCard(
                 title = stringResource(R.string.quiz_type_kana_to_reading),
                 description = stringResource(R.string.quiz_type_kana_to_reading_desc),
-                icon = Icons.Rounded.RecordVoiceOver,
+                icon = Icons.Rounded.Abc,
                 selected = uiState.selectedQuizType == QuizType.KANA_TO_READING,
                 onClick = { onSelectType(QuizType.KANA_TO_READING) }
             )
@@ -597,63 +597,69 @@ private fun QuizSetupContent(
         }
 
         // 4. Quiz behavior toggles
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onToggleAutoAdvance(!uiState.autoAdvanceOnCorrect) }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.quiz_auto_next),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = stringResource(R.string.quiz_auto_next_desc),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Switch(
-                        checked = uiState.autoAdvanceOnCorrect,
-                        onCheckedChange = onToggleAutoAdvance
-                    )
-                }
-                if (uiState.selectedQuizType != QuizType.LISTENING_TO_KANA) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.quiz_options_section),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onToggleAutoPlayTts(!uiState.autoPlayQuizTts) }
+                            .clickable { onToggleAutoAdvance(!uiState.autoAdvanceOnCorrect) }
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(R.string.quiz_auto_tts),
+                                text = stringResource(R.string.quiz_auto_next),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = stringResource(R.string.quiz_auto_tts_desc),
+                                text = stringResource(R.string.quiz_auto_next_desc),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Switch(
-                            checked = uiState.autoPlayQuizTts,
-                            onCheckedChange = onToggleAutoPlayTts
+                            checked = uiState.autoAdvanceOnCorrect,
+                            onCheckedChange = onToggleAutoAdvance
                         )
+                    }
+                    if (uiState.selectedQuizType != QuizType.LISTENING_TO_KANA) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onToggleAutoPlayTts(!uiState.autoPlayQuizTts) }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.quiz_auto_tts),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = stringResource(R.string.quiz_auto_tts_desc),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = uiState.autoPlayQuizTts,
+                                onCheckedChange = onToggleAutoPlayTts
+                            )
+                        }
                     }
                 }
             }

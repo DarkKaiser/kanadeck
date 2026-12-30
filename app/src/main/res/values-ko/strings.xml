@@ -99,6 +99,7 @@
     <string name="quiz_count_section">문항 수</string>
     <string name="quiz_count_all">전체</string>
     <string name="quiz_count_all_format">전체 (%1$d문제)</string>
+    <string name="quiz_options_section">진행 옵션</string>
     <string name="quiz_auto_next">정답 시 다음 문제 자동 이동</string>
     <string name="quiz_auto_next_desc">정답을 맞히면 잠시 후 자동으로 다음 문제로 넘어갑니다</string>
     <string name="quiz_auto_tts">보기 선택 시 발음 자동 재생</string>

@@ -99,6 +99,7 @@
     <string name="quiz_count_section">Questions</string>
     <string name="quiz_count_all">All</string>
     <string name="quiz_count_all_format">All (%1$d)</string>
+    <string name="quiz_options_section">Quiz Options</string>
     <string name="quiz_auto_next">Auto-advance on correct</string>
     <string name="quiz_auto_next_desc">Automatically move to the next question after a correct answer</string>
     <string name="quiz_auto_tts">Auto-play pronunciation on answer</string>
