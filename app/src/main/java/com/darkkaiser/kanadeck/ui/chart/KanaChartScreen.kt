@@ -42,6 +42,7 @@ import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
@@ -51,6 +52,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -515,18 +517,33 @@ fun KanaChartScreen(
                                             FilterChip(
                                                 selected = uiState.statusFilter == ReviewFilterMode.ALL,
                                                 onClick = { onStatusFilterSelected(ReviewFilterMode.ALL) },
+                                                leadingIcon = {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.GridView,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(FilterChipDefaults.IconSize)
+                                                    )
+                                                },
                                                 label = { Text(stringResource(R.string.chart_filter_all)) }
                                             )
                                         }
                                         item {
                                             FilterChip(
-                                                selected = uiState.statusFilter == ReviewFilterMode.BOOKMARKED,
-                                                onClick = { onStatusFilterSelected(ReviewFilterMode.BOOKMARKED) },
+                                                selected = uiState.statusFilter == ReviewFilterMode.WEAK,
+                                                onClick = { onStatusFilterSelected(ReviewFilterMode.WEAK) },
+                                                leadingIcon = {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Flag,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.secondary,
+                                                        modifier = Modifier.size(FilterChipDefaults.IconSize)
+                                                    )
+                                                },
                                                 label = {
                                                     Text(
                                                         stringResource(
-                                                            R.string.chart_filter_bookmarked_count,
-                                                            uiState.bookmarkedCount
+                                                            R.string.chart_filter_weak_count,
+                                                            uiState.weakCount
                                                         )
                                                     )
                                                 }
@@ -534,13 +551,21 @@ fun KanaChartScreen(
                                         }
                                         item {
                                             FilterChip(
-                                                selected = uiState.statusFilter == ReviewFilterMode.WEAK,
-                                                onClick = { onStatusFilterSelected(ReviewFilterMode.WEAK) },
+                                                selected = uiState.statusFilter == ReviewFilterMode.BOOKMARKED,
+                                                onClick = { onStatusFilterSelected(ReviewFilterMode.BOOKMARKED) },
+                                                leadingIcon = {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Star,
+                                                        contentDescription = null,
+                                                        tint = BookmarkGold,
+                                                        modifier = Modifier.size(FilterChipDefaults.IconSize)
+                                                    )
+                                                },
                                                 label = {
                                                     Text(
                                                         stringResource(
-                                                            R.string.chart_filter_weak_count,
-                                                            uiState.weakCount
+                                                            R.string.chart_filter_bookmarked_count,
+                                                            uiState.bookmarkedCount
                                                         )
                                                     )
                                                 }
