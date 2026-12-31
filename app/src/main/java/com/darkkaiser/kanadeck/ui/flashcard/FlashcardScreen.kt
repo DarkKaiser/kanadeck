@@ -34,6 +34,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -158,11 +159,15 @@ fun FlashcardScreen(
                 actions = {
                     IconButton(
                         onClick = viewModel::shuffleDeck,
-                        enabled = uiState.deck.size > 1
+                        enabled = uiState.deck.size > 1,
+                        colors = IconButtonDefaults.iconButtonColors(
+                            contentColor = MaterialTheme.colorScheme.primary
+                        )
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Shuffle,
-                            contentDescription = stringResource(R.string.action_shuffle)
+                            contentDescription = stringResource(R.string.action_shuffle),
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                     TextButton(
