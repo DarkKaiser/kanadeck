@@ -9,7 +9,7 @@ trigger: always_on
 
 - **프로젝트명 / 패키지**: `KanaDeck` / `com.darkkaiser.kanadeck`
 - **앱 표시명**: 한국어 `일본어 글자 암기` / 영어 `KanaDeck`
-- **SDK**: `minSdk = 26` (Android 8.0+), `compileSdk = 35`, `targetSdk = 35`
+- **SDK**: `minSdk = 26` (Android 8.0+), `compileSdk = 36`, `targetSdk = 36`
 
 ## 기술 스택 (`gradle/libs.versions.toml` 기준)
 - **Build / Language**: Gradle `9.6.0`, AGP `9.5.3` (내장 Kotlin 지원), Kotlin Compose Plugin `2.2.10`, KSP `2.3.6`
@@ -29,6 +29,8 @@ trigger: always_on
   - `ui/`: `theme/`, `common/`, `navigation/`, `flashcard/`, `quiz/`, `chart/`, `settings/`
 - `app/src/main/res/`: 영어 기본(`values/strings.xml`), 한국어(`values-ko/strings.xml`), Adaptive Icon(`mipmap-anydpi/`, `drawable/ic_launcher_*.xml`)
 - `app/src/test/java/com/darkkaiser/kanadeck/`: 카탈로그·덱·퀴즈 단위 테스트
+- `docs/`: 개인정보처리방침(`privacy-policy.html`) 및 Google Play 스토어 에셋(`store/` 아이콘·그래픽·스크린샷)
+- `.github/workflows/pages.yml`: `main` 브랜치 `docs/` 변경 시 GitHub Pages 자동 배포 (`submodules: false`)
 - `secrets/`: Private Git 서브모듈 (`DarkKaiser/kanadeck-secrets`, 안드로이드 릴리스 서명 키스토어 및 `android/local.secrets.properties` 관리)
 - `local.properties`: 로컬 Android SDK 경로 정의 (`.gitignore` 제외 대상, 커밋 금지)
 
