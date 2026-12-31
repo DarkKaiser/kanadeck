@@ -15,14 +15,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Flag
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -49,7 +45,6 @@ import com.darkkaiser.kanadeck.data.model.KanaRow
 import com.darkkaiser.kanadeck.data.model.ReviewFilterMode
 import com.darkkaiser.kanadeck.data.model.StudyFilter
 import com.darkkaiser.kanadeck.ui.common.localizedChipLabel
-import com.darkkaiser.kanadeck.ui.theme.BookmarkGold
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -163,39 +158,16 @@ fun FilterBottomSheet(
                             FilterChip(
                                 selected = draft.reviewFilterMode == ReviewFilterMode.ALL,
                                 onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.ALL) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.GridView,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(FilterChipDefaults.IconSize)
-                                    )
-                                },
                                 label = { Text(stringResource(R.string.review_all)) }
                             )
                             FilterChip(
                                 selected = draft.reviewFilterMode == ReviewFilterMode.WEAK,
                                 onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.WEAK) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Flag,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.secondary,
-                                        modifier = Modifier.size(FilterChipDefaults.IconSize)
-                                    )
-                                },
                                 label = { Text("${stringResource(R.string.review_weak)} ($weakCount)") }
                             )
                             FilterChip(
                                 selected = draft.reviewFilterMode == ReviewFilterMode.BOOKMARKED,
                                 onClick = { draft = draft.copy(reviewFilterMode = ReviewFilterMode.BOOKMARKED) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Star,
-                                        contentDescription = null,
-                                        tint = BookmarkGold,
-                                        modifier = Modifier.size(FilterChipDefaults.IconSize)
-                                    )
-                                },
                                 label = { Text("${stringResource(R.string.review_bookmarked)} ($bookmarkedCount)") }
                             )
                         }
