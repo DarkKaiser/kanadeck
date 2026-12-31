@@ -63,12 +63,12 @@ base {
 
 android {
     namespace = "com.darkkaiser.kanadeck"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.darkkaiser.kanadeck"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
 
