@@ -31,7 +31,7 @@
 
     <!-- Flashcard Screen -->
     <string name="flashcard_title">KanaDeck</string>
-    <string name="filter_button">Scope</string>
+    <string name="filter_button">Edit Scope</string>
     <string name="filter_sheet_title">Study Scope</string>
     <string name="filter_sheet_title_quiz">Quiz Scope</string>
     <string name="filter_reset_defaults">Defaults</string>

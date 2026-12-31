@@ -31,7 +31,7 @@
 
     <!-- Flashcard Screen -->
     <string name="flashcard_title">일본어 글자 암기</string>
-    <string name="filter_button">범위</string>
+    <string name="filter_button">범위 설정</string>
     <string name="filter_sheet_title">암기 범위 설정</string>
     <string name="filter_sheet_title_quiz">출제 범위 설정</string>
     <string name="filter_reset_defaults">기본값</string>
