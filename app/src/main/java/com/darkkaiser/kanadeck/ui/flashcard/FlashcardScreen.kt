@@ -33,8 +33,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -157,21 +155,22 @@ fun FlashcardScreen(
                     )
                 },
                 actions = {
-                    IconButton(
+                    TextButton(
                         onClick = viewModel::shuffleDeck,
                         enabled = uiState.deck.size > 1,
-                        colors = IconButtonDefaults.iconButtonColors(
-                            contentColor = MaterialTheme.colorScheme.primary
-                        )
+                        contentPadding = PaddingValues(horizontal = 8.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Shuffle,
-                            contentDescription = stringResource(R.string.action_shuffle),
-                            modifier = Modifier.size(20.dp)
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
                         )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(text = stringResource(R.string.action_shuffle))
                     }
                     TextButton(
                         onClick = { showFilterSheet = true },
+                        contentPadding = PaddingValues(horizontal = 8.dp),
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
                         Icon(
@@ -179,7 +178,7 @@ fun FlashcardScreen(
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(text = stringResource(R.string.filter_button))
                     }
                 },

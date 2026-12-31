@@ -43,7 +43,7 @@
     <string name="card_tap_to_flip">카드를 탭하면 정답 확인 · 좌우 스와이프로 이동</string>
     <string name="card_tap_to_front">카드를 탭하면 앞면으로 돌아갑니다</string>
     <string name="action_previous">이전</string>
-    <string name="action_shuffle">셔플</string>
+    <string name="action_shuffle">섞기</string>
     <string name="action_next">다음</string>
     <string name="action_reshuffle_round">다시 섞기</string>
     <string name="flashcard_quick_reading">발음 표시</string>
