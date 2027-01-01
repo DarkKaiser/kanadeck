@@ -93,7 +93,7 @@
     <ul>
       <li>
         <strong>진동 권한 (<code>VIBRATE</code>)</strong><br />
-        플래시카드 전환 시 가벼운 햅틱 피드백을 제공하기 위해 사용합니다. 앱 설정에서 언제든지 끌 수 있습니다.
+        플래시카드 전환·셔플 및 퀴즈 선택 시 가벼운 햅틱 피드백을 제공하기 위해 사용합니다. 앱 설정에서 언제든지 끌 수 있습니다.
       </li>
       <li>
         <strong>기기 음성 합성 엔진 연동 (Android TextToSpeech)</strong><br />
@@ -102,7 +102,7 @@
     </ul>
 
     <h2>2. 기기 내부 저장 데이터</h2>
-    <p>사용자가 앱을 이용하며 생성하는 아래 학습 데이터는 사용자의 스마트폰 내부(로컬 저장소)에만 저장되며 외부 서버로 전송되지 않습니다.</p>
+    <p>사용자가 앱을 이용하며 생성하는 아래 학습 데이터는 개발자 서버로 전송되지 않으며, 기기 내부 저장소에 저장됩니다. 사용자가 기기의 Android 자동 백업 기능을 활성화한 경우에만 기기 설정에 따라 학습 데이터 및 설정이 백업·복원될 수 있습니다.</p>
     <ul>
       <li>학습 기록: 퀴즈 정답·오답 통계, 취약 글자 표시, 즐겨찾기 목록</li>
       <li>앱 설정: 암기 범위 필터, 발음 상시 표시, 자동 TTS 재생 및 속도, 진동, 일본어 글꼴, 화면 테마</li>
@@ -152,7 +152,7 @@
     <p>KanaDeck does not collect any personal information and does not request internet access. It only uses minimal on-device capabilities:</p>
     <ul>
       <li>
-        <strong>Vibration (<code>VIBRATE</code>)</strong>: Used solely for optional haptic feedback when switching flashcards.
+        <strong>Vibration (<code>VIBRATE</code>)</strong>: Used solely for optional haptic feedback during flashcard and quiz interactions.
       </li>
       <li>
         <strong>Android Text-to-Speech (TTS)</strong>: Calls the device's local TTS engine to pronounce Japanese kana characters.
@@ -162,7 +162,8 @@
     <h2>2. Local Data Storage</h2>
     <p>
       All study progress (quiz accuracy, weak character marks, bookmarks) and app preferences
-      (filters, TTS settings, font style, theme) are stored exclusively on your device.
+      (filters, TTS settings, font style, theme) are stored on your device and never transmitted to developer servers.
+      Only if Android Auto Backup is enabled on your device, your study data and settings may be backed up and restored according to your system settings.
       You can reset your learning data at any time in <strong>Settings &gt; Learning Data</strong>,
       or remove all data by uninstalling the app.
     </p>

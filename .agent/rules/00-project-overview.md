@@ -36,7 +36,7 @@ trigger: always_on
 
 ## 빌드·테스트·린트 명령어
 Gradle 9.6.0 실행 시 JDK 17+ (Android Studio 내장 JBR 등) 환경이 필요합니다.
-- **APK/AAB 파일명 및 조건부 릴리스 서명**: `base.archivesName` 설정으로 `kanadeck-v<versionName>-b<versionCode>-<debug|release>.apk/.aab` 단일 파일이 생성됩니다. `local.properties` → `secrets/android/local.secrets.properties` → 환경변수 순으로 `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`와 키스토어(`secrets/android/release.jks`)가 모두 존재할 때만 자동 서명되며, 미설정 시 unsigned로 빌드됩니다.
+- **버전 코드·APK/AAB 파일명 및 조건부 릴리스 서명**: `versionCode`는 `git rev-list --count HEAD`(최소 `1`)로 자동 산출되며, `base.archivesName` 설정으로 `kanadeck-v<versionName>-b<versionCode>-<debug|release>.apk/.aab` 단일 파일이 생성됩니다(서명 미설정 Release APK는 `-release-unsigned.apk`). `local.properties` → `secrets/android/local.secrets.properties` → 환경변수 순으로 `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`가 모두 설정되고 `RELEASE_STORE_FILE`(절대 경로 → `secrets/android/` 상대 경로 → 프로젝트 루트 상대 경로 순 탐색, 기본 예: `secrets/android/release.jks`)이 존재할 때만 자동 서명됩니다.
 
 ```powershell
 # 단위 테스트

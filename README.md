@@ -15,7 +15,7 @@
   - 원어민 일본어 TTS 발음 재생 및 햅틱 피드백
 - **퀴즈 (4지선다)**
   - 3가지 유형: `글자 → 발음`, `발음 → 글자`, `듣기(TTS) → 글자`
-  - 출제 범위(선택 범위/취약 글자/즐겨찾기) 및 문항 수(10/20/30/50/전체) 선택, 정답 시 자동 다음 문제·발음 자동 재생
+  - 출제 범위(선택 범위/취약 글자/즐겨찾기) 및 문항 수(10/20/30/50/전체) 선택, 정답 시 자동 다음 문제, 보기 선택 시 발음 자동 재생
   - 동음(`お/を`, `じ/ぢ`, `ず/づ`) 오답 보기 충돌 방지
   - 오답 자동 기록(Room DB) 및 결과 화면에서 **"틀린 문제만 다시 풀기"**(글자·스크립트 단위), **"취약 글자 암기"**, 오답 항목 취약 표시 토글 지원
 - **50음도 표**
@@ -38,9 +38,13 @@
 ## 빌드 및 테스트
 
 - **사전 요구사항**: JDK 17+ (Gradle 9.6.0 실행용), Android SDK (API 36)
-- **저장소 클론 (서브모듈 포함)**:
+- **저장소 클론**:
   ```powershell
-  git clone --recursive https://github.com/DarkKaiser/kanadeck.git
+  # 일반 클론 (테스트 · Debug 빌드 · unsigned Release 빌드 가능)
+  git clone https://github.com/DarkKaiser/kanadeck.git
+
+  # Release 서명용 Private 서브모듈(secrets/) 포함 시 (GitHub SSH 키 및 접근 권한 필요)
+  git clone --recursive git@github.com:DarkKaiser/kanadeck.git
   # 이미 클론한 경우 서브모듈 초기화
   git submodule update --init --recursive
   ```
